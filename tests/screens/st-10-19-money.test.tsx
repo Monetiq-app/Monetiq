@@ -3,7 +3,7 @@
  */
 import { screen, waitFor, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { renderScreen } from './harness';
 
@@ -192,17 +192,25 @@ describe('ST-15 EMI calculator', () => {
 
 describe('ST-16 Budget over cap', () => {
   it('marks the over-budget category and only that one', async () => {
-    renderScreen(<BudgetPage />);
+    vi.setSystemTime(new Date(2026, 7, 22, 12, 0, 0));
 
-    const rows = await screen.findAllByTestId('budget-row');
-    const over = rows.filter((r) => r.getAttribute('data-over') === 'true');
+    try {
+      renderScreen(<BudgetPage />);
 
-    // The Fuel budget is deliberately blown in the fixture.
-    expect(over).toHaveLength(1);
-    expect(over[0]).toHaveTextContent('Fuel');
-    expect(over[0]).toHaveTextContent(/over/i);
-    // Not every row is flagged.
-    expect(rows.length).toBeGreaterThan(over.length);
+      const rows = await screen.findAllByTestId('budget-row');
+
+      const over = rows.filter(
+        (r) => r.getAttribute('data-over') === 'true'
+      );
+
+      expect(over).toHaveLength(1);
+      expect(over[0]).toHaveTextContent('Fuel');
+      expect(over[0]).toHaveTextContent(/over/i);
+
+      expect(rows.length).toBeGreaterThan(over.length);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
