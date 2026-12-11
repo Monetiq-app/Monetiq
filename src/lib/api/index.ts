@@ -835,7 +835,7 @@ export const api = {
 
     await invokeFunction('process-bank-statement', {
       upload_id: upload.id,
-      object_path: objectPath,
+      path: objectPath,
     });
     onProgress?.(100);
 
