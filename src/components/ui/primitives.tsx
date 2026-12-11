@@ -23,7 +23,7 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary:
     'bg-action text-white hover:bg-action-hover active:bg-action-press disabled:bg-action/40',
   outline:
-    'bg-surface text-heading border border-hairline hover:bg-cream-200 active:bg-cream-300 disabled:text-subtle',
+    'bg-surface text-heading border border-hairline hover:bg-sunken active:bg-page-alt disabled:text-subtle',
   text: 'bg-transparent text-action hover:bg-action-soft active:bg-indigo-100 disabled:text-subtle',
   success:
     'bg-success text-white hover:bg-success-text active:bg-success-text disabled:bg-success/40',
@@ -115,8 +115,8 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
           'inline-flex items-center justify-center rounded-control transition-colors duration-control ease-standard',
           size === 'md' ? 'h-11 w-11' : 'h-9 w-9',
           variant === 'ghost'
-            ? 'text-secondary hover:bg-cream-200 hover:text-heading'
-            : 'border border-hairline bg-surface text-secondary hover:bg-cream-200',
+            ? 'text-body hover:bg-sunken hover:text-heading'
+            : 'border border-hairline bg-surface text-body hover:bg-sunken',
           'disabled:cursor-not-allowed disabled:text-subtle',
           className,
         )}
@@ -153,7 +153,7 @@ function FieldShell({
 }: FieldShellProps) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-body-2 font-medium text-secondary">
+      <label htmlFor={htmlFor} className="text-body-2 font-medium text-body">
         {label}
         {required && (
           <span aria-hidden className="ml-0.5 text-error">
@@ -178,7 +178,7 @@ function FieldShell({
 }
 
 const CONTROL_BASE =
-  'w-full rounded-control border bg-surface px-3 text-body-1 text-body placeholder:text-subtle ' +
+  'w-full rounded-control border bg-surface px-3 text-body-1 text-body placeholder:text-muted ' +
   'transition-colors duration-control ease-standard ' +
   'disabled:cursor-not-allowed disabled:bg-sunken disabled:text-muted';
 
@@ -290,7 +290,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
               'absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2',
               'items-center justify-center rounded-control text-muted',
               'transition-colors duration-control ease-standard',
-              'hover:bg-cream-200 hover:text-heading',
+              'hover:bg-sunken hover:text-heading',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action',
             )}
           >
@@ -459,7 +459,7 @@ export function RadioGroup({
   const errorId = `${name}-error`;
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-body-2 font-medium text-secondary">{label}</legend>
+      <legend className="mb-1 text-body-2 font-medium text-body">{label}</legend>
       <div
         role="radiogroup"
         aria-describedby={error ? errorId : undefined}
@@ -473,7 +473,7 @@ export function RadioGroup({
               'transition-colors duration-control ease-standard',
               value === o.value
                 ? 'border-action bg-action-soft'
-                : 'border-hairline bg-surface hover:bg-cream-200',
+                : 'border-hairline bg-surface hover:bg-sunken',
             )}
           >
             <input
@@ -566,7 +566,7 @@ export function Toggle({
         <span
           aria-hidden
           className={cn(
-            'block h-6 w-6 rounded-circle bg-white shadow-md',
+            'block h-6 w-6 rounded-full bg-white shadow-md',
             // Width is animated too, so pressing squashes the knob slightly —
             // the small physical cue that makes a switch feel like a switch.
             'transition-all duration-control ease-standard',
@@ -590,7 +590,7 @@ export type BadgeTone =
   | 'action';
 
 const BADGE_TONES: Record<BadgeTone, string> = {
-  neutral: 'bg-sunken text-secondary',
+  neutral: 'bg-sunken text-body',
   success: 'bg-success-tint text-success-text',
   warning: 'bg-warning-tint text-warning-text',
   error: 'bg-error-tint text-error-text',
@@ -639,7 +639,7 @@ export function Avatar({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-circle bg-action-soft font-semibold text-action',
+        'inline-flex shrink-0 items-center justify-center rounded-circle bg-[#285943] font-semibold text-white ring-2 ring-[#8EAD91]/30',
         sizes[size],
       )}
       // The name is always rendered next to the avatar in this product, so the

@@ -12,51 +12,39 @@ import type { Config } from 'tailwindcss';
  * kept only for the rare places the sheet calls for it.
  */
 const config: Config = {
+  darkMode: 'class',
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
         // Structure
-        primary: '#1E1B4B',
-        secondary: '#314363',
-        accent: '#0284C7',
+        primary: 'rgb(var(--color-heading) / <alpha-value>)',
+        secondary: 'rgb(var(--color-muted) / <alpha-value>)',
+        accent: '#73977B',
 
-        // Surfaces
-        page: '#FAF7F5',
-        'page-alt': '#F5EFEA',
-        surface: '#FFFFFF',
-        sunken: '#F4F4F5',
+        // Theme-aware surfaces
+        page: 'rgb(var(--color-page) / <alpha-value>)',
+        'page-alt': 'rgb(var(--color-page-alt) / <alpha-value>)',
+        surface: 'rgb(var(--color-surface) / <alpha-value>)',
+        sunken: 'rgb(var(--color-sunken) / <alpha-value>)',
 
-        // Text
-        heading: '#1E1B4B',
-        body: '#27272A',
-        /*
-          `muted` and `subtle` are not in the Section 1 palette — they are the
-          tertiary-text steps this UI needed, so they are documented here.
+        // Theme-aware text
+        heading: 'rgb(var(--color-heading) / <alpha-value>)',
+        body: 'rgb(var(--color-body) / <alpha-value>)',
+        muted: 'rgb(var(--color-muted) / <alpha-value>)',
+        subtle: 'rgb(var(--color-subtle) / <alpha-value>)',
 
-          `muted` started at zinc-500 #71717A and was darkened to #5F5F68: at
-          11px on cream-200 (#F3EEEA, the hovered-row background) zinc-500
-          measures 4.19:1, below the 4.5:1 WCAG AA threshold, and only 4.53:1
-          on the page background. #5F5F68 measures 6.32:1 on white, 6.02:1 on
-          the page and 5.58:1 on cream-200, and is visually near-identical.
+        // Theme-aware borders
+        hairline: 'rgb(var(--color-hairline) / <alpha-value>)',
+        'border-default': 'rgb(var(--color-border-default) / <alpha-value>)',
+        'border-strong': 'rgb(var(--color-border-strong) / <alpha-value>)',
 
-          `subtle` is decorative only — icon strokes, dividers and placeholder
-          hints. It must never carry text that has to be read.
-        */
-        muted: '#5F5F68',
-        subtle: '#A1A1AA',
-
-        // Borders
-        hairline: '#E4E4E7',
-        'border-default': '#D4D4D8',
-        'border-strong': '#8697B2',
-
-        // The action colour
+        // Earthy brand colours
         action: {
-          DEFAULT: '#4F46E5',
-          hover: '#4338CA',
-          press: '#332BA8',
-          soft: '#F5EEFF',
+          DEFAULT: '#285943',
+          hover: '#214B38',
+          press: '#193B2C',
+          soft: 'rgb(var(--color-action-soft) / <alpha-value>)',
         },
 
         navy: {
@@ -65,6 +53,7 @@ const config: Config = {
           700: '#1D2255',
           600: '#2A3070',
         },
+
         indigo: {
           950: '#12102E',
           900: '#1E1B4B',
@@ -72,6 +61,7 @@ const config: Config = {
           100: '#E4E3F1',
           50: '#F1F0F9',
         },
+
         slate: {
           700: '#314363',
           600: '#455A7F',
@@ -80,40 +70,35 @@ const config: Config = {
           100: '#E8ECF2',
           50: '#F4F6FA',
         },
+
         cream: {
           100: '#FAF7F5',
           200: '#F3EEEA',
           300: '#E9E2DC',
         },
 
-        // Status: full strength for icons/figures, tint for surfaces
+        // Financial status colours
         success: {
           DEFAULT: '#0EA765',
-          /*
-            Section 1 gives success text as #008C51. Measured, that is 3.75:1
-            on its own tint (#DFF4E8), 4.00:1 on the soft surface and 4.31:1
-            on white — below WCAG AA 4.5:1 everywhere it is actually used, and
-            success badges are 11px. Darkened to #046A3E: 5.82 / 6.21 / 6.70.
-            The other status text colours were measured too and all pass
-            (warning #B45309 = 4.53 on tint, error #B91C2C = 5.30), so only
-            this one moved. Flagged in the Phase 2 report for design sign-off.
-          */
           text: '#046A3E',
           tint: '#DFF4E8',
           soft: '#E8FBEF',
         },
+
         warning: {
           DEFAULT: '#F3A111',
           text: '#B45309',
           tint: '#FEF1E7',
           soft: '#FEF7EC',
         },
+
         error: {
           DEFAULT: '#DC2334',
           text: '#B91C2C',
           tint: '#FAE4E7',
           soft: '#FCECEE',
         },
+
         info: {
           DEFAULT: '#0F61C3',
           tint: '#F5EEFF',
@@ -129,7 +114,7 @@ const config: Config = {
           peach: '#FEF1E7',
         },
 
-        // Chart series, in the donut legend order from the kit sheet
+        // Chart colours
         chart: {
           1: '#3748F0',
           2: '#20A2C4',
@@ -159,18 +144,18 @@ const config: Config = {
       },
 
       borderRadius: {
-        control: '10px',
-        card: '14px',
-        panel: '20px',
-        modal: '20px',
+        control: '12px',
+        card: '20px',
+        panel: '24px',
+        modal: '28px',
         pill: '999px',
       },
 
       boxShadow: {
-        sm: '0 1px 2px 0 rgba(30,27,75,.06), 0 1px 1px 0 rgba(30,27,75,.04)',
-        md: '0 4px 10px -2px rgba(30,27,75,.12), 0 2px 4px -2px rgba(30,27,75,.08)',
-        xl: '0 20px 40px -8px rgba(30,27,75,.28), 0 8px 16px -4px rgba(30,27,75,.16)',
-        focus: '0 0 0 3px rgba(79,70,229,.28)',
+        sm: '0 1px 3px rgba(32,41,35,.05)',
+        md: '0 4px 16px rgba(32,41,35,.08)',
+        xl: '0 20px 40px rgba(32,41,35,.14)',
+        focus: '0 0 0 3px rgba(115,151,123,.45)',
       },
 
       transitionTimingFunction: {
@@ -184,9 +169,8 @@ const config: Config = {
       },
 
       backgroundImage: {
-        'sidebar-rail': 'linear-gradient(180deg,#0B1033,#141A44)',
+        'sidebar-rail': 'linear-gradient(180deg,#285943,#193B2C)',
       },
-
       spacing: {
         sidebar: '248px',
         'sidebar-collapsed': '72px',

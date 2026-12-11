@@ -71,3 +71,112 @@
     border-width: 0;
   }
 }
+/* Landing page navigation */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(#features) {
+    scroll-behavior: smooth;
+  }
+}
+/* =========================================
+   MONETIQ — EARTHY FINANCIAL DESIGN SYSTEM
+   ========================================= */
+
+@layer base {
+  :root {
+    color-scheme: light;
+
+    /* Surfaces */
+    --color-page: 248 247 242;
+    --color-page-alt: 240 241 234;
+    --color-surface: 255 255 255;
+    --color-sunken: 235 239 231;
+
+    /* Typography */
+    --color-heading: 32 41 35;
+    --color-body: 48 59 51;
+    --color-muted: 92 105 95;
+    --color-subtle: 105 119 108;
+
+    /* Borders */
+    --color-hairline: 224 229 220;
+    --color-border-default: 208 218 207;
+    --color-border-strong: 115 135 119;
+
+    /* Brand */
+    --color-action: 40 89 67;
+    --color-action-hover: 33 75 56;
+    --color-action-press: 25 59 44;
+    --color-action-soft: 228 237 225;
+
+    /* Sidebar */
+    --color-sidebar: 255 255 255;
+    --color-sidebar-end: 248 247 242;
+    --color-sidebar-text: 82 99 87;
+
+    /* Financial status */
+    --color-success-text: 4 106 62;
+    --color-success-tint: 223 244 232;
+    --color-success-soft: 232 251 239;
+
+    --color-warning-text: 180 83 9;
+    --color-warning-tint: 254 241 231;
+    --color-warning-soft: 254 247 236;
+
+    --color-error-text: 185 28 44;
+    --color-error-tint: 250 228 231;
+    --color-error-soft: 252 236 238;
+
+    /* Charts */
+    --color-chart-grid: 224 229 220;
+    --color-chart-track: 235 239 231;
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    /* Surfaces */
+    --color-page: 17 23 19;
+    --color-page-alt: 22 30 25;
+    --color-surface: 28 37 31;
+    --color-sunken: 36 48 40;
+
+    /* Typography */
+    --color-heading: 241 243 237;
+    --color-body: 219 229 219;
+    --color-muted: 168 187 163;
+    --color-subtle: 145 164 148;
+
+    /* Borders */
+    --color-hairline: 49 63 53;
+    --color-border-default: 64 80 69;
+    --color-border-strong: 116 143 123;
+
+    /* Brand */
+    --color-action: 40 89 67;
+    --color-action-hover: 33 75 56;
+    --color-action-press: 25 59 44;
+    --color-action-soft: 40 63 48;
+
+    /* Sidebar */
+    --color-sidebar: 22 30 25;
+    --color-sidebar-end: 17 23 19;
+    --color-sidebar-text: 168 187 163;
+
+    /* Financial status */
+    --color-success-text: 134 239 172;
+    --color-success-tint: 20 46 33;
+    --color-success-soft: 16 35 26;
+
+    --color-warning-text: 251 191 36;
+    --color-warning-tint: 55 38 20;
+    --color-warning-soft: 42 29 16;
+
+    --color-error-text: 252 129 129;
+    --color-error-tint: 55 24 30;
+    --color-error-soft: 42 19 24;
+
+    /* Charts */
+    --color-chart-grid: 49 63 53;
+    --color-chart-track: 36 48 40;
+  }
+}

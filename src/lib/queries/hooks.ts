@@ -58,6 +58,16 @@ export const useAnalyticsRollup = (from: string, to: string, enabled = true) =>
     queryFn: () => api.analyticsRollup(from, to),
     enabled,
   });
+export const useDailySpendingRollup = (
+  from: string,
+  to: string,
+  enabled = true
+) =>
+  useQuery({
+    queryKey: qk.dailySpendingRollup(from, to),
+    queryFn: () => api.dailySpendingRollup(from, to),
+    enabled,
+  });
 
 export const useDebts = () =>
   useQuery({ queryKey: qk.debts, queryFn: () => api.listDebts() });
@@ -172,6 +182,7 @@ export const useCreateIncomeSource = () =>
 export const useDeleteIncomeSource = () =>
   useInvalidatingMutation((id: string) => api.deleteIncomeSource(id), [qk.incomeSources]);
 
+
 export const useCreateExpense = () =>
   useInvalidatingMutation(
     (input: {
@@ -182,22 +193,40 @@ export const useCreateExpense = () =>
       notes?: string | null;
       source: 'ocr' | 'manual';
     }) => api.createExpense(input),
-    // Budget progress is derived from the ledger, so it must refetch too.
-    [qk.ledgerAll, ['budget-progress']],
+    [
+      qk.ledgerAll,
+      ['budget-progress'],
+      ['analytics-rollup'],
+      ['analytics-daily-rollup'],
+    ],
   );
 
 export const useUpdateExpense = () =>
   useInvalidatingMutation(
-    ({ id, patch }: { id: string; patch: Partial<Tables<'expense_ledger'>> }) =>
-      api.updateExpense(id, patch),
-    [qk.ledgerAll, ['expense'], ['budget-progress']],
+    ({ id, patch }: {
+      id: string;
+      patch: Partial<Tables<'expense_ledger'>>;
+    }) => api.updateExpense(id, patch),
+    [
+      qk.ledgerAll,
+      ['expense'],
+      ['budget-progress'],
+      ['analytics-rollup'],
+      ['analytics-daily-rollup'],
+    ],
   );
 
 export const useDeleteExpense = () =>
-  useInvalidatingMutation((id: string) => api.deleteExpense(id), [
-    qk.ledgerAll,
-    ['budget-progress'],
-  ]);
+  useInvalidatingMutation(
+    (id: string) => api.deleteExpense(id),
+    [
+      qk.ledgerAll,
+      ['budget-progress'],
+      ['analytics-rollup'],
+      ['analytics-daily-rollup'],
+    ],
+  );
+
 
 export const useUpsertBudget = () =>
   useInvalidatingMutation(

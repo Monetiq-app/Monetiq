@@ -24,11 +24,10 @@ import {
   useUpsertBudget,
 } from '@/lib/queries/hooks';
 
-const MONTH = monthStart();
-
 export default function BudgetPage() {
+  const month = monthStart();
   const budgets = useBudgets();
-  const progress = useBudgetProgress(MONTH);
+  const progress = useBudgetProgress(month);
   const categories = useCategories();
   const upsert = useUpsertBudget();
   const writeDisabled = useWriteDisabledReason();
@@ -119,7 +118,10 @@ export default function BudgetPage() {
       ) : (
         <Card>
           <CardHeader
-            title="August 2026"
+            title={new Date(`${month}T00:00:00`).toLocaleDateString('en-IN', {
+              month: 'long',
+              year: 'numeric',
+            })}
             description={
               overCount > 0
                 ? `${overCount} of ${rows.length} over budget`
