@@ -96,7 +96,7 @@ export function CategoryTile({
       aria-hidden
       data-testid="category-tile"
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-control font-semibold text-heading',
+        'inline-flex shrink-0 items-center justify-center rounded-xl font-semibold text-zinc-800',
         categoryTintClass(tint),
         size === 'md' ? 'h-10 w-10 text-body-2' : 'h-8 w-8 text-caption',
       )}
@@ -162,7 +162,7 @@ export function Table<T extends { id: string }>({
                   key={c.key}
                   scope="col"
                   className={cn(
-                    'whitespace-nowrap px-4 py-3 text-body-2 font-medium text-secondary',
+                    'whitespace-nowrap px-4 py-3 text-body-2 font-medium text-muted',
                     c.align === 'right' ? 'text-right' : 'text-left',
                     c.className,
                   )}
@@ -179,7 +179,7 @@ export function Table<T extends { id: string }>({
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={cn(
                   'border-b border-hairline last:border-0',
-                  (onRowClick || rowHref) && 'cursor-pointer hover:bg-cream-200',
+                  (onRowClick || rowHref) && 'cursor-pointer hover:bg-sunken',
                 )}
               >
                 {columns.map((c) => (
@@ -264,7 +264,7 @@ export function Pagination({
         >
           Previous
         </Button>
-        <span className="text-body-2 text-secondary">
+        <span className="text-body-2 text-body">
           Page <span className="tabular">{page}</span> of{' '}
           <span className="tabular">{pages}</span>
         </span>
@@ -305,7 +305,7 @@ export function SearchInput({
       <Search
         aria-hidden
         strokeWidth={1.75}
-        className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-subtle"
+        className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted"
       />
       <input
         id={id}
@@ -313,7 +313,7 @@ export function SearchInput({
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="h-11 w-full rounded-control border border-hairline bg-surface pl-10 pr-3 text-body-1 placeholder:text-subtle focus:border-action"
+        className="h-11 w-full rounded-control border border-hairline bg-surface pl-10 pr-3 text-body-1 placeholder:text-muted focus:border-action"
       />
     </div>
   );
@@ -399,7 +399,7 @@ export function ErrorState({
       <AlertCircle aria-hidden strokeWidth={1.75} className="mb-3 h-8 w-8 text-error" />
       <h3 className="text-h4 font-medium text-heading">{title}</h3>
       {description && (
-        <p className="mt-1 max-w-prose text-body-1 text-secondary">{description}</p>
+        <p className="mt-1 max-w-prose text-body-1 text-muted">{description}</p>
       )}
       {onRetry && (
         <Button className="mt-5" variant="outline" onClick={onRetry}>
@@ -420,7 +420,7 @@ export function AiDisclosure({ text }: { text: string }) {
   return (
     <p
       data-testid="ai-disclosure"
-      className="flex items-start gap-2 rounded-control bg-action-soft px-3 py-2.5 text-caption text-secondary"
+      className="flex items-start gap-2 rounded-control bg-action-soft px-3 py-2.5 text-caption text-body"
     >
       <Sparkles
         aria-hidden
@@ -464,7 +464,7 @@ export function QuotaIndicator({
       )}
     >
       <div className="mb-2 flex items-center justify-between gap-3">
-        <span className="text-body-2 font-medium text-secondary">Weekly AI allowance</span>
+        <span className="text-body-2 font-medium text-body">Weekly AI allowance</span>
         <Badge tone={exhausted ? 'warning' : 'action'}>
           <span className="tabular">
             {used} of {limit} used
@@ -564,7 +564,7 @@ export function ProgressBarRow({
   return (
     <li data-testid="budget-row" data-over={over ? 'true' : 'false'}>
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
-        <span className="truncate text-body-2 text-secondary">{label}</span>
+        <span className="truncate text-body-2 text-body">{label}</span>
         <span className="shrink-0 text-body-2">
           <Amount value={spent} className="font-medium" />
           <span className="text-muted"> of </span>

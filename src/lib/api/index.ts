@@ -403,6 +403,34 @@ export const api = {
       };
     });
   },
+  async dailySpendingRollup(
+    from: string,
+    to: string
+  ): Promise<
+    Array<{
+      day: string;
+      total: number;
+      count: number;
+    }>
+  > {
+    return read('analytics', async (supa) => {
+      const { data, error } = await supa.rpc(
+        'analytics_daily_rollup',
+        {
+          p_from: from,
+          p_to: to,
+        }
+      );
+
+      if (error) throw error;
+
+      return (data ?? []).map((row) => ({
+        day: row.day,
+        total: Number(row.total),
+        count: Number(row.txn_count),
+      }));
+    });
+  },
 
   /* ------------------------------------------------------------- budgets */
 

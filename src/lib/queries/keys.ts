@@ -16,6 +16,9 @@ export const qk = {
   analyticsRollup: (from: string, to: string) =>
     ['analytics-rollup', from, to] as const,
 
+  dailySpendingRollup: (from: string, to: string) =>
+    ['analytics-daily-rollup', from, to] as const,
+
   debts: ['debts'] as const,
   debt: (id: string) => ['debt', id] as const,
 

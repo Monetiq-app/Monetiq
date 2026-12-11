@@ -28,13 +28,13 @@ import { formatINR, formatMonthShort, savingsRatePct } from '@/lib/finance';
  * accessible data table alongside it (Section 7).
  */
 export const CHART_COLORS = [
-  '#3748F0',
-  '#20A2C4',
-  '#5071ED',
-  '#4C37D8',
-  '#2826AC',
-  '#086F75',
-  '#F32E55',
+  '#528361',
+  '#8EAD91',
+  '#B65D49',
+  '#C5A572',
+  '#4D807C',
+  '#858B55',
+  '#96738D',
 ];
 
 /**
@@ -167,7 +167,7 @@ export function CategoryDonut({
               key={i}
               fill={CHART_COLORS[i % CHART_COLORS.length]}
               // A hairline gap keeps adjacent slices readable once one lifts.
-              stroke="#FFFFFF"
+              stroke="rgb(var(--color-surface))"
               strokeWidth={2}
             />
           ))}
@@ -211,7 +211,7 @@ export function CategoryDonutSection({
               className="h-2.5 w-2.5 shrink-0 rounded-circle"
               style={{ background: CHART_COLORS[i % CHART_COLORS.length] }}
             />
-            <span className="min-w-0 flex-1 truncate text-secondary">{d.name}</span>
+            <span className="min-w-0 flex-1 truncate text-body">{d.name}</span>
             <span className="tabular text-muted">
               {total > 0 ? Math.round((d.value / total) * 100) : 0}%
             </span>
@@ -237,8 +237,8 @@ export function IncomeExpenseBars({
   return (
     <ChartFrame title={title} data={flat} valueLabel="Amount">
       <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-        <CartesianGrid stroke="#E4E4E7" vertical={false} />
-        <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="#A1A1AA" />
+        <CartesianGrid stroke="rgb(var(--color-hairline))" vertical={false} />a
+        <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="rgb(var(--color-muted))" />
         <YAxis
           tick={{ fontSize: 11 }}
           stroke="#A1A1AA"
@@ -249,7 +249,18 @@ export function IncomeExpenseBars({
           formatter={(v) => formatINR(Number(v))}
           // The series colour identifies the slice via its swatch; using it for
           // the text itself fails contrast (e.g. #F32E55 is 3.93:1 on white).
-          itemStyle={{ color: '#27272A' }}
+          contentStyle={{
+            backgroundColor: 'rgb(var(--color-surface))',
+            borderColor: 'rgb(var(--color-hairline))',
+            borderRadius: '12px',
+            boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
+          }}
+          labelStyle={{
+            color: 'rgb(var(--color-heading))',
+          }}
+          itemStyle={{
+            color: 'rgb(var(--color-body))',
+          }}
         />
         <Legend wrapperStyle={{ fontSize: 12 }} />
         <Bar dataKey="income" name="Income" fill={CHART_COLORS[0]} radius={[4, 4, 0, 0]} />

@@ -1328,6 +1328,14 @@ export type Database = {
           txn_count: number
         }[]
       }
+      analytics_daily_rollup: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          day: string
+          total: number
+          txn_count: number
+        }[]
+      }
       budget_progress: {
         Args: { p_month?: string }
         Returns: {

@@ -1,5 +1,5 @@
 'use client';
-
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import {
   ChevronDown,
   LogOut,
@@ -29,6 +29,7 @@ import {
   type NavItem,
 } from '@/components/shell/nav-config';
 import { useNotifications, useProfile } from '@/lib/queries/hooks';
+import { hover } from '@testing-library/user-event/dist/cjs/setup/directApi.js';
 
 /** Brand wordmark. Note the spelling: Monetiq — see the Phase 2 report. */
 function Wordmark({ onDark = false }: { onDark?: boolean }) {
@@ -62,7 +63,7 @@ function SidebarRail({
     <nav
       aria-label={isAdmin ? 'Admin sections' : 'Main'}
       className={cn(
-        'flex h-full shrink-0 flex-col bg-sidebar-rail py-5',
+        'flex h-full shrink-0 flex-col border-r border-hairline bg-surface py-5',
         'transition-[width] duration-surface ease-standard',
         collapsed ? 'w-sidebar-collapsed px-2' : 'w-sidebar px-3',
       )}
@@ -75,7 +76,7 @@ function SidebarRail({
       >
         {!collapsed && (
           <>
-            <Wordmark onDark />
+            <Wordmark />
             {isAdmin && (
               <span className="rounded-pill bg-action px-2 py-0.5 text-caption font-medium text-white">
                 Admin
@@ -92,9 +93,9 @@ function SidebarRail({
             title={collapsed ? 'Expand navigation' : 'Collapse navigation'}
             className={cn(
               'inline-flex h-9 w-9 items-center justify-center rounded-control',
-              'text-[#B9B7D4] transition-colors duration-control ease-standard',
-              'hover:bg-navy-700 hover:text-white',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70',
+              'text-muted transition-colors duration-control ease-standard',
+              'hover:bg-sunken hover:text-heading',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action',
               !collapsed && 'ml-auto',
             )}
           >
@@ -115,10 +116,10 @@ function SidebarRail({
               // heading goes away, and a divider keeps the grouping legible.
               <>
                 <span className="sr-only">{group.section}</span>
-                <div aria-hidden className="mx-2 mb-1.5 h-px bg-white/10" />
+                <div aria-hidden className="mx-2 mb-1.5 h-px bg-hairline" />
               </>
             ) : (
-              <p className="px-2 pb-1.5 text-caption font-semibold uppercase tracking-wide text-[#B9B7D4]">
+              <p className="px-2 pb-1.5 text-caption font-semibold uppercase tracking-wide text-muted">
                 {group.section}
               </p>
             )}
@@ -138,7 +139,7 @@ function SidebarRail({
                         collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5',
                         active
                           ? 'bg-action text-white'
-                          : 'text-[#B9B7D4] hover:bg-navy-700 hover:text-white',
+                          : 'text-muted hover:bg-sunken hover:text-heading',
                       )}
                     >
                       <item.icon
@@ -221,7 +222,7 @@ function GlobalSearch({ isAdmin }: { isAdmin: boolean }) {
         <Search
           aria-hidden
           strokeWidth={1.75}
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle"
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
         />
         <input
           id="global-search"
@@ -231,7 +232,7 @@ function GlobalSearch({ isAdmin }: { isAdmin: boolean }) {
           placeholder={isAdmin ? 'Search users…' : 'Search expenses…'}
           className={cn(
             'h-10 w-full rounded-control border border-hairline bg-surface pl-9 pr-3',
-            'text-body-2 text-body placeholder:text-subtle',
+            'text-body-2 text-body placeholder:text-muted',
             'transition-colors duration-control ease-standard',
             'hover:border-border-default focus:border-action focus:outline-none',
           )}
@@ -312,14 +313,16 @@ function AccountMenu({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
+        aria-label={`Account menu for ${name}`}
         className={cn(
-          'flex items-center gap-2 rounded-control px-1 py-1',
-          'transition-colors duration-control ease-standard hover:bg-cream-200',
+          'flex items-center gap-2.5 rounded-full border border-hairline bg-surface px-2.5 py-1.5',
+          'transition-all duration-200 hover:border-action hover:bg-sunken',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action',
+          open && 'border-action bg-sunken',
         )}
       >
         <Avatar name={name} size="sm" />
-        <span className="hidden max-w-[12ch] truncate text-body-2 text-secondary sm:block">
+        <span className="hidden max-w-[16ch] truncate text-body-2 font-semibold text-heading sm:block">
           {name}
         </span>
         <ChevronDown
@@ -342,7 +345,7 @@ function AccountMenu({
           )}
         >
           <p className="truncate px-4 py-2 text-caption text-muted">
-            Signed in as <span className="text-secondary">{name}</span>
+            Signed in as <span className="text-heading">{name}</span>
           </p>
           <div aria-hidden className="my-1 h-px bg-hairline" />
 
@@ -351,7 +354,7 @@ function AccountMenu({
               href="/admin"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2.5 text-body-2 text-body hover:bg-cream-200"
+              className="flex items-center gap-2.5 px-4 py-2.5 text-body-2 text-body hover:bg-sunken"
             >
               <ShieldCheck aria-hidden strokeWidth={1.75} className="h-4 w-4 text-muted" />
               Admin area
@@ -362,7 +365,7 @@ function AccountMenu({
             href={isAdmin ? '/admin/more' : '/settings'}
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="flex items-center gap-2.5 px-4 py-2.5 text-body-2 text-body hover:bg-cream-200"
+            className="flex items-center gap-2.5 px-4 py-2.5 text-body-2 text-body hover:bg-sunken"
           >
             <Settings aria-hidden strokeWidth={1.75} className="h-4 w-4 text-muted" />
             {isAdmin ? 'All admin sections' : 'Settings'}
@@ -478,7 +481,7 @@ export function AppShell({
               type="button"
               onClick={() => setDrawerOpen(false)}
               aria-label="Close navigation"
-              className="absolute right-2 top-4 inline-flex h-11 w-11 items-center justify-center rounded-control text-white"
+              className="absolute right-2 top-4 inline-flex h-11 w-11 items-center justify-center rounded-control text-heading"
             >
               <X aria-hidden strokeWidth={1.75} className="h-5 w-5" />
             </button>
@@ -492,7 +495,7 @@ export function AppShell({
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Open navigation"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-control text-secondary hover:bg-cream-200 md:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-control text-heading hover:bg-sunken md:hidden"
           >
             <Menu aria-hidden strokeWidth={1.75} className="h-5 w-5" />
           </button>
@@ -512,6 +515,7 @@ export function AppShell({
                 <span className="sr-only">unread alerts</span>
               </Link>
             )}
+            <ThemeToggle />
             <AccountMenu
               isAdmin={isAdmin}
               isSuperAdmin={profile?.role === 'super_admin'}
@@ -537,20 +541,20 @@ export function AppShell({
             <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
               <Link
                 href="/privacy"
-                className="text-caption text-secondary hover:text-action hover:underline"
+                className="text-caption text-muted hover:text-heading hover:underline"
               >
                 Privacy policy
               </Link>
               <Link
                 href="/terms"
-                className="text-caption text-secondary hover:text-action hover:underline"
+                className="text-caption text-muted hover:text-heading hover:underline"
               >
                 Terms &amp; conditions
               </Link>
               {!isAdmin && (
                 <Link
                   href="/help-desk"
-                  className="text-caption text-secondary hover:text-action hover:underline"
+                  className="text-caption text-muted hover:text-heading hover:underline"
                 >
                   Help &amp; support
                 </Link>

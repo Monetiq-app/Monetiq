@@ -6,13 +6,13 @@ import {
   PlusCircle,
   ScanLine,
   Target,
-  TrendingDown,
-  TrendingUp,
   Wallet,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
-
+import { DashboardAnalytics } from '@/components/dashboard/DashboardAnalytics';
+import { DashboardWelcome } from '@/components/dashboard/DashboardWelcome';
+import { FinancialOverview } from '@/components/dashboard/FinancialOverview';
 import { PageHeader } from '@/components/shell/AppShell';
 import { useWriteDisabledReason } from '@/components/shell/BlockedBanner';
 import {
@@ -21,7 +21,6 @@ import {
   EmptyState,
   ErrorState,
   ProgressBarRow,
-  StatCard,
 } from '@/components/ui/data';
 import { Button, Card, CardHeader, Skeleton } from '@/components/ui/primitives';
 import { friendlyMessage } from '@/lib/api/errors';
@@ -37,6 +36,9 @@ import {
   useIncomeSources,
   useLedger,
   useNotifications,
+  useProfile,
+  useAnalyticsRollup,
+  useDailySpendingRollup,
 } from '@/lib/queries/hooks';
 
 // Derived, not hardcoded: a fixed date here shows the wrong month forever.
@@ -44,8 +46,14 @@ const MONTH = monthStart();
 const MONTH_END = monthEnd();
 
 export default function DashboardPage() {
+  const { data: profile } = useProfile();
+
+  const firstName = profile?.full_name
+    ?.trim()
+    .split(/\s+/)[0];
   const ledger = useLedger({ page: 1, pageSize: 5 });
-  const monthLedger = useLedger({ from: MONTH, to: MONTH_END, pageSize: 500 });
+  const rollup = useAnalyticsRollup(MONTH, MONTH_END);
+  const dailyRollup = useDailySpendingRollup(MONTH, MONTH_END);
   const income = useIncomeSources();
   const budgets = useBudgetProgress(MONTH);
   const notifications = useNotifications();
@@ -58,9 +66,74 @@ export default function DashboardPage() {
   );
 
   const spend = useMemo(
-    () => (monthLedger.data?.rows ?? []).reduce((s, r) => s + Number(r.amount), 0),
-    [monthLedger.data],
+    () =>
+      (rollup.data?.byMonth ?? []).reduce(
+        (sum, row) => sum + Number(row.total),
+        0
+      ),
+    [rollup.data],
   );
+
+  const transactionCount = useMemo(
+    () =>
+      (rollup.data?.byMonth ?? []).reduce(
+        (sum, row) => sum + Number(row.count),
+        0
+      ),
+    [rollup.data],
+  );
+  const dailySpending = useMemo(() => {
+    const totals = new Map(
+      (dailyRollup.data ?? []).map((row) => [
+        row.day,
+        Number(row.total),
+      ])
+    );
+
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+
+    const lastDay = today < MONTH_END ? today : MONTH_END;
+
+    const cursor = new Date(`${MONTH}T00:00:00Z`);
+    const end = new Date(`${lastDay}T00:00:00Z`);
+
+    const points: { name: string; value: number }[] = [];
+
+    while (cursor <= end) {
+      const date = cursor.toISOString().slice(0, 10);
+
+      points.push({
+        name: cursor.toLocaleDateString('en-IN', {
+          day: 'numeric',
+          month: 'short',
+          timeZone: 'UTC',
+        }),
+        value: totals.get(date) ?? 0,
+      });
+
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+
+    return points;
+  }, [dailyRollup.data]);
+
+  const breakdown = useMemo(() => {
+    const result: Record<string, number> = {};
+
+    for (const row of rollup.data?.byCategory ?? []) {
+      const name = row.name || 'Uncategorised';
+
+      result[name] =
+        (result[name] ?? 0) + Number(row.total);
+    }
+
+    return result;
+  }, [rollup.data]);
   const monthlyIncome = monthlyRecurringIncome(
     (income.data ?? []).map((i) => ({
       amount: Number(i.amount),
@@ -68,8 +141,8 @@ export default function DashboardPage() {
     })),
   );
 
-  const anyError = ledger.error ?? monthLedger.error ?? income.error ?? budgets.error;
-  const loading = ledger.isPending || monthLedger.isPending || income.isPending;
+  const anyError = ledger.error ?? ledger.error ?? income.error ?? budgets.error ?? rollup.error ?? dailyRollup.error;
+  const loading = ledger.isPending || ledger.isPending || income.isPending || rollup.isPending || dailyRollup.isPending;
 
   if (anyError) {
     return (
@@ -79,9 +152,10 @@ export default function DashboardPage() {
           description={friendlyMessage(anyError)}
           onRetry={() => {
             ledger.refetch();
-            monthLedger.refetch();
             income.refetch();
             budgets.refetch();
+            rollup.refetch();
+            dailyRollup.refetch();
           }}
         />
       </>
@@ -109,47 +183,25 @@ export default function DashboardPage() {
 
   if (isNewAccount) {
     return (
-      <>
-        <PageHeader
-          title="Welcome to Monetiq"
-          description="Three things will make the rest of the app useful."
-        />
-        <EmptyState
-          icon={Wallet}
-          title="Let's get your first numbers in"
-          description="Add what you earn, record a few expenses, then set a cap on the categories that tend to run away with the month."
-          testId="dashboard-empty"
-          actions={
-            <>
-              <Link href="/settings">
-                <Button icon={PlusCircle}>Add an income source</Button>
-              </Link>
-              <Link href="/expenses/new">
-                <Button variant="outline" icon={PlusCircle} disabled={!!writeDisabled}>
-                  Add an expense
-                </Button>
-              </Link>
-              <Link href="/expenses/scan">
-                <Button variant="outline" icon={ScanLine} disabled={!!writeDisabled}>
-                  Scan a receipt
-                </Button>
-              </Link>
-            </>
-          }
-        />
-      </>
+      <DashboardWelcome
+        name={profile?.full_name ?? undefined}
+        writeDisabled={!!writeDisabled}
+      />
     );
   }
 
-  const savings = monthlyIncome - spend;
   const overBudget = (budgets.data ?? []).filter((b) => b.over_budget);
   const unread = (notifications.data ?? []).filter((n) => !n.is_read);
 
   return (
     <>
       <PageHeader
-        title="Dashboard"
-        description={formatMonthLabel(MONTH)}
+        title={
+          firstName
+            ? `Welcome back, ${firstName}! 👋`
+            : 'Welcome back! 👋'
+        }
+        description={`Here's how your money is doing — ${formatMonthLabel(MONTH)}`}
         actions={
           <>
             <Link href="/expenses/scan">
@@ -166,27 +218,16 @@ export default function DashboardPage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard
-          label="Monthly income"
-          value={<Amount value={monthlyIncome} />}
-          caption="Recurring sources only"
-          icon={TrendingUp}
-        />
-        <StatCard
-          label="Spent this month"
-          value={<Amount value={spend} />}
-          caption={`${monthLedger.data?.total ?? 0} transactions`}
-          icon={TrendingDown}
-        />
-        <StatCard
-          label="Left over"
-          value={<Amount value={savings} />}
-          tone={savings >= 0 ? 'positive' : 'negative'}
-          caption={savings >= 0 ? 'Income minus spending' : 'Spending exceeds income'}
-          icon={Wallet}
-        />
-      </div>
+      <FinancialOverview
+        income={monthlyIncome}
+        expenses={spend}
+        transactionCount={transactionCount}
+      />
+
+      <DashboardAnalytics
+        dailySpending={dailySpending}
+        breakdown={breakdown}
+      />
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Card>
@@ -213,7 +254,7 @@ export default function DashboardPage() {
                   <li key={row.id}>
                     <Link
                       href={`/expenses/${row.id}`}
-                      className="flex items-center gap-3 py-3 hover:bg-cream-200"
+                      className="group flex items-center gap-3 rounded-xl px-3 py-3 transition-colors duration-200 hover:bg-sunken/70 focus-visible:bg-sunken/70"
                     >
                       <CategoryTile name={cat?.name ?? '—'} tint={cat?.tint ?? null} />
                       <span className="min-w-0 flex-1">

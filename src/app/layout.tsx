@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Poppins } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { ThemeProvider } from '@/components/theme/ThemeProvider';
 
 import { Providers } from '@/app/providers';
 import '@/app/globals.css';
@@ -25,9 +26,19 @@ export const metadata: Metadata = {
   description: 'AI-powered personal finance for India.',
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default function RootLayout({
+  children,
+  modal,
+}: {
+  children: ReactNode;
+  modal: ReactNode;
+}) {
   return (
-    <html lang="en-IN" className={poppins.variable}>
+    <html
+      lang="en-IN"
+      className={poppins.variable}
+      suppressHydrationWarning
+    >
       <body>
         {/* First stop for keyboard users, before the nav rail. */}
         <a
@@ -36,7 +47,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
-        <Providers>{children}</Providers>
+        <ThemeProvider>
+          <Providers>
+            {children}
+            {modal}
+          </Providers>
+        </ThemeProvider>
       </body>
     </html>
   );

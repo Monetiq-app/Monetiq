@@ -358,6 +358,55 @@ export const api = {
     });
   },
 
+  /**
+   * Mirrors the live analytics_daily_rollup RPC.
+   * Aggregates expense ledger entries by date.
+   */
+  async dailySpendingRollup(
+    from: string,
+    to: string,
+  ): Promise<
+    Array<{
+      day: string;
+      total: number;
+      count: number;
+    }>
+  > {
+    return call(() => {
+      const rows = db().ledger.filter(
+        (e) => e.expense_date >= from && e.expense_date <= to,
+      );
+
+      const dailyTotals = new Map<
+        string,
+        { total: number; count: number }
+      >();
+
+      for (const e of rows) {
+        const day = e.expense_date;
+
+        const current = dailyTotals.get(day) ?? {
+          total: 0,
+          count: 0,
+        };
+
+        current.total += Number(e.amount);
+        current.count += 1;
+
+        dailyTotals.set(day, current);
+      }
+
+      return Array.from(dailyTotals.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([day, value]) => ({
+          day,
+          total: value.total,
+          count: value.count,
+        }));
+    });
+  },
+
+
   // --------------------------------------------------------------- budgets --
   async listBudgets(): Promise<Tables<'budgets'>[]> {
     return call(() => db().budgets);

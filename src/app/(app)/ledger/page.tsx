@@ -94,13 +94,13 @@ export default function LedgerPage() {
     {
       key: 'date',
       header: 'Date',
-      render: (r) => <span className="tabular text-secondary">{r.expense_date}</span>,
+      render: (r) => <span className="tabular text-body">{r.expense_date}</span>,
     },
     {
       key: 'category',
       header: 'Category',
       render: (r) => (
-        <span className="text-secondary">
+       <span className="text-body">
           {r.category_id ? (categoryById.get(r.category_id)?.name ?? '—') : 'Uncategorised'}
         </span>
       ),
