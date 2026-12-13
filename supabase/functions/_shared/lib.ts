@@ -50,7 +50,7 @@ export function errorResponse(err: unknown): Response {
   if (err instanceof AppError) {
     return json({ error: { code: err.code, message: err.message } }, err.status);
   }
-  console.error('unhandled_error', err);
+  console.error('unhandled_error');
   return json(
     { error: { code: 'internal_error', message: 'Something went wrong. Please try again.' } },
     500,
@@ -139,7 +139,8 @@ export async function parseBody<T extends z.ZodTypeAny>(
  */
 export function assertOwnedPath(path: string, userId: string): void {
   const segments = path.split('/');
-  if (segments.length < 2 || segments[0] !== userId || segments.includes('..')) {
+  if (segments.length !== 2 || segments[0] !== userId ||
+      !/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(segments[1])) {
     throw new AppError('forbidden', 'You may only process files in your own folder.', 403);
   }
 }
@@ -304,7 +305,7 @@ export async function logAiUsage(
   },
 ): Promise<void> {
   const { error } = await db.from('ai_usage_log').insert(row);
-  if (error) console.error('ai_usage_log_insert_failed', error.message);
+  if (error) console.error('ai_usage_log_insert_failed', error.code);
 }
 
 export type ActiveProvider = { id: string; provider: string; model: string; apiKey: string };
@@ -362,6 +363,7 @@ export async function callProvider(
     if (provider === 'anthropic') {
       res = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
+        signal: AbortSignal.timeout(30000),
         headers: {
           'content-type': 'application/json',
           'x-api-key': p.apiKey,
@@ -377,6 +379,7 @@ export async function callProvider(
     } else if (provider === 'openai') {
       res = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
+        signal: AbortSignal.timeout(30000),
         headers: { 'content-type': 'application/json', authorization: `Bearer ${p.apiKey}` },
         body: JSON.stringify({
           model: p.model,
@@ -392,12 +395,12 @@ export async function callProvider(
     }
   } catch (e) {
     if (e instanceof AppError) throw e;
-    console.error('provider_network_error', e);
+    console.error('provider_network_error');
     throw new AppError('provider_unavailable', 'The AI service is unreachable. Please try again.', 503);
   }
 
   if (!res.ok) {
-    console.error('provider_http_error', res.status, await res.text().catch(() => ''));
+    console.error('provider_http_error', res.status);
     throw new AppError('provider_error', 'The AI service could not complete your request.', 502);
   }
 

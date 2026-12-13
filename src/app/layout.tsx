@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Poppins } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
@@ -21,7 +21,16 @@ const poppins = Poppins({
   variable: '--font-poppins',
 });
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#285943',
+};
+
 export const metadata: Metadata = {
+  manifest: '/manifest.webmanifest',
+  icons: { icon: '/icons/monetiq-192.png', apple: '/icons/apple-touch-icon.png' },
+  appleWebApp: { capable: true, title: 'Monetiq', statusBarStyle: 'default' },
   title: 'Monetiq',
   description: 'AI-powered personal finance for India.',
 };

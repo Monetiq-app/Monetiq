@@ -1,12 +1,11 @@
 'use client';
 
 import { ShieldAlert } from 'lucide-react';
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { AppShell } from '@/components/shell/AppShell';
 import { EmptyState } from '@/components/ui/data';
-import { Button, Skeleton } from '@/components/ui/primitives';
+import { ButtonLink, Skeleton } from '@/components/ui/primitives';
 import { useProfile } from '@/lib/queries/hooks';
 
 /**
@@ -39,9 +38,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           title="You do not have access to this area"
           description="Administrator screens are limited to Monetiq staff accounts. If you think this is wrong, contact support."
           actions={
-            <Link href="/dashboard">
-              <Button>Back to your dashboard</Button>
-            </Link>
+            <ButtonLink href="/dashboard">Back to your dashboard</ButtonLink>
           }
         />
       </AppShell>

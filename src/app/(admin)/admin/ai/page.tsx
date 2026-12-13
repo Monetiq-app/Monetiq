@@ -11,8 +11,7 @@ import {
   formatMs,
 } from '@/components/ui/charts';
 import {
-  TrendRangeCustomFields,
-  TrendRangeTabs,
+  TrendRangeFilter,
   useTrendRange,
 } from '@/components/ui/trend-range';
 import {
@@ -120,9 +119,8 @@ export default function AdminAiPage() {
       <Card className="mt-6">
         <CardHeader
           title="AI trends"
-          action={<TrendRangeTabs window={trend} />}
+          action={<TrendRangeFilter window={trend} />}
         />
-        <TrendRangeCustomFields window={trend} />
 
         {aiTrend.error ? (
           <ErrorState
@@ -180,8 +178,8 @@ export default function AdminAiPage() {
         {dashboard.isPending ? (
           <Skeleton className="h-56 w-full" />
         ) : (
-          <>
-            <table className="w-full text-body-2">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[26rem] text-body-2">
               <caption className="sr-only">Per-provider usage and cost</caption>
               <thead>
                 <tr className="bg-sunken text-left">
@@ -206,7 +204,7 @@ export default function AdminAiPage() {
                 ))}
               </tbody>
             </table>
-          </>
+          </div>
         )}
       </Card>
 

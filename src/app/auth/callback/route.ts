@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+import { localDestination } from '@/lib/supabase/redirect';
 import { createClient } from '@/lib/supabase/server';
 
 /**
@@ -13,7 +14,7 @@ import { createClient } from '@/lib/supabase/server';
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const next = searchParams.get('next') ?? '/dashboard';
+  const next = localDestination(searchParams.get('next')) ?? '/dashboard';
   const errorCode = searchParams.get('error_code');
 
   if (errorCode) {

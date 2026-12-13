@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
+import { invalidDateRange } from '@/lib/validation/schemas';
+import { FilterPanel } from '@/components/ui/FilterPanel';
 import { PageHeader } from '@/components/shell/AppShell';
 import { useWriteDisabledReason } from '@/components/shell/BlockedBanner';
 import {
@@ -18,7 +20,7 @@ import {
   Table,
   type Column,
 } from '@/components/ui/data';
-import { Badge, Button, Card, Input, Select } from '@/components/ui/primitives';
+import { Badge, ButtonLink, Card, Input, Select } from '@/components/ui/primitives';
 import { friendlyMessage } from '@/lib/api/errors';
 import { useCategories, useLedger } from '@/lib/queries/hooks';
 import type { Tables } from '@/lib/supabase/types';
@@ -34,6 +36,15 @@ export default function LedgerPage() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
+  const [draftCategoryId, setDraftCategoryId] = useState('');
+  const [draftFrom, setDraftFrom] = useState('');
+  const [draftTo, setDraftTo] = useState('');
+
+  const draftRangeInvalid = invalidDateRange(draftFrom, draftTo);
+
+  const activeFilterCount =
+    Number(Boolean(categoryId)) +
+    Number(Boolean(from || to));
 
   const writeDisabled = useWriteDisabledReason();
   const categories = useCategories();
@@ -61,16 +72,74 @@ export default function LedgerPage() {
     fn();
     setPage(1);
   }
+  function applyFilters() {
+    if (draftRangeInvalid) return;
 
-  const activeChips: Array<{ label: string; clear: () => void }> = [];
-  if (search) activeChips.push({ label: `Search: ${search}`, clear: () => resetPageAnd(() => setSearch('')) });
-  if (categoryId)
+    setCategoryId(draftCategoryId);
+    setFrom(draftFrom);
+    setTo(draftTo);
+    setPage(1);
+  }
+
+  function resetFilters() {
+    setDraftCategoryId('');
+    setDraftFrom('');
+    setDraftTo('');
+    setCategoryId('');
+    setFrom('');
+    setTo('');
+    setPage(1);
+  }
+
+
+  const activeChips: Array<{
+    label: string;
+    clear: () => void;
+  }> = [];
+
+  if (search) {
     activeChips.push({
-      label: `Category: ${categoryById.get(categoryId)?.name ?? '—'}`,
-      clear: () => resetPageAnd(() => setCategoryId('')),
+      label: `Search: ${search}`,
+      clear: () =>
+        resetPageAnd(() => setSearch('')),
     });
-  if (from) activeChips.push({ label: `From ${from}`, clear: () => resetPageAnd(() => setFrom('')) });
-  if (to) activeChips.push({ label: `To ${to}`, clear: () => resetPageAnd(() => setTo('')) });
+  }
+
+  if (categoryId) {
+    activeChips.push({
+      label: `Category: ${
+        categoryById.get(categoryId)?.name ?? '—'
+      }`,
+      clear: () =>
+        resetPageAnd(() => {
+          setCategoryId('');
+          setDraftCategoryId('');
+        }),
+    });
+  }
+
+  if (from) {
+    activeChips.push({
+      label: `From ${from}`,
+      clear: () =>
+        resetPageAnd(() => {
+          setFrom('');
+          setDraftFrom('');
+        }),
+    });
+  }
+
+  if (to) {
+    activeChips.push({
+      label: `To ${to}`,
+      clear: () =>
+        resetPageAnd(() => {
+          setTo('');
+          setDraftTo('');
+        }),
+    });
+  }
+
 
   const columns: Column<Tables<'expense_ledger'>>[] = [
     {
@@ -129,58 +198,106 @@ export default function LedgerPage() {
         description="Everything you have recorded, by scan or by hand."
         actions={
           <>
-            <Link href="/expenses/scan">
-              <Button variant="outline" icon={ScanLine} disabled={!!writeDisabled}>
-                Scan receipt
-              </Button>
-            </Link>
-            <Link href="/expenses/new">
-              <Button icon={PlusCircle} disabled={!!writeDisabled}>
-                Add expense
-              </Button>
-            </Link>
+            <ButtonLink href="/expenses/scan" variant="outline" icon={ScanLine} disabled={!!writeDisabled}>Scan receipt</ButtonLink>
+            <ButtonLink href="/expenses/new" icon={PlusCircle} disabled={!!writeDisabled}>Add expense</ButtonLink>
           </>
         }
       />
 
-      <Card className="mb-4">
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+
+    <Card className="mb-4 overflow-visible">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+        <div className="min-w-0 flex-1 sm:max-w-sm">
           <SearchInput
             label="Search by merchant"
             value={search}
-            onChange={(v) => resetPageAnd(() => setSearch(v))}
-            placeholder="Search merchants"
-          />
-          <Select
-            label="Category"
-            value={categoryId}
-            onChange={(e) => resetPageAnd(() => setCategoryId(e.target.value))}
-            placeholder="All categories"
-            options={(categories.data ?? []).map((c) => ({ value: c.id, label: c.name }))}
-          />
-          <Input
-            label="From"
-            type="date"
-            value={from}
-            onChange={(e) => resetPageAnd(() => setFrom(e.target.value))}
-          />
-          <Input
-            label="To"
-            type="date"
-            value={to}
-            onChange={(e) => resetPageAnd(() => setTo(e.target.value))}
-            error={rangeInvalid ? 'The end date must not be before the start date.' : undefined}
+            onChange={(v) =>
+              resetPageAnd(() => setSearch(v))
+            }
+            placeholder="Search merchants..."
           />
         </div>
 
-        {activeChips.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {activeChips.map((c) => (
-              <FilterChip key={c.label} label={c.label} onRemove={c.clear} />
-            ))}
-          </div>
-        )}
-      </Card>
+        <FilterPanel
+          onOpen={() => {
+            setDraftCategoryId(categoryId);
+            setDraftFrom(from);
+            setDraftTo(to);
+          }}
+          title="Filter expenses"
+          activeCount={activeFilterCount}
+          onApply={applyFilters}
+          onReset={resetFilters}
+          applyDisabled={draftRangeInvalid}
+        >
+          <Select
+            label="Category"
+            value={draftCategoryId}
+            onChange={(e) =>
+              setDraftCategoryId(e.target.value)
+            }
+            placeholder="All categories"
+            options={(categories.data ?? []).map((c) => ({
+              value: c.id,
+              label: c.name,
+            }))}
+          />
+
+          <Input
+            label="From date"
+            type="date"
+            value={draftFrom}
+            onChange={(e) =>
+              setDraftFrom(e.target.value)
+            }
+          />
+
+          <Input
+            label="To date"
+            type="date"
+            value={draftTo}
+            onChange={(e) =>
+              setDraftTo(e.target.value)
+            }
+            error={
+              draftRangeInvalid
+                ? draftFrom && draftTo && draftTo < draftFrom
+                  ? 'End date must not be before start date.'
+                  : 'Enter dates between 1900 and 2100.'
+                : undefined
+            }
+          />
+        </FilterPanel>
+
+      </div>
+
+      {activeChips.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-hairline pt-3">
+          {activeChips.map((c) => (
+            <FilterChip
+              key={c.label}
+              label={c.label}
+              onRemove={c.clear}
+            />
+          ))}
+
+          <button
+            type="button"
+            onClick={() => {
+              resetFilters();
+              setSearch('');
+            }}
+            className="rounded-control px-2 py-1
+              text-body-2 text-muted transition-colors
+              hover:bg-sunken hover:text-heading"
+          >
+            Clear all filters
+          </button>
+        </div>
+      )}
+    </Card>
+
 
       {ledger.error ? (
         <ErrorState description={friendlyMessage(ledger.error)} onRetry={() => ledger.refetch()} />
@@ -200,21 +317,6 @@ export default function LedgerPage() {
                   testId="ledger-no-results"
                   title="No expenses match these filters"
                   description="Try a broader date range, or clear a filter."
-                  actions={
-                    <Button
-                      variant="outline"
-                      onClick={() =>
-                        resetPageAnd(() => {
-                          setSearch('');
-                          setCategoryId('');
-                          setFrom('');
-                          setTo('');
-                        })
-                      }
-                    >
-                      Clear all filters
-                    </Button>
-                  }
                 />
               ) : (
                 <EmptyState
@@ -222,20 +324,6 @@ export default function LedgerPage() {
                   testId="ledger-empty"
                   title="No expenses yet"
                   description="Add one by hand, or scan a receipt and review what comes back."
-                  actions={
-                    <>
-                      <Link href="/expenses/new">
-                        <Button icon={PlusCircle} disabled={!!writeDisabled}>
-                          Add expense
-                        </Button>
-                      </Link>
-                      <Link href="/expenses/scan">
-                        <Button variant="outline" icon={ScanLine} disabled={!!writeDisabled}>
-                          Scan receipt
-                        </Button>
-                      </Link>
-                    </>
-                  }
                 />
               )
             }

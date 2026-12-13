@@ -45,6 +45,23 @@ describe('ST-27 Admin users, soft-delete dialog', () => {
     expect(copy).not.toHaveTextContent(/permanently delete|erase all data|cannot be undone/i);
   });
 
+  it('keeps status changes in the panel until applied and resets to all users', async () => {
+    const user = userEvent.setup();
+    renderScreen(<AdminUsersPage />, asAdmin);
+    const countRows = () => within(screen.getByRole('table')).getAllByRole('row').length;
+    await screen.findByRole('table');
+    const total = countRows();
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'blocked');
+    expect(countRows()).toBe(total);
+    await user.click(screen.getByRole('button', { name: 'Apply filters' }));
+    await waitFor(() => expect(screen.queryByRole('combobox')).not.toBeInTheDocument());
+    expect(screen.queryByRole('table') ? countRows() : 0).toBeLessThan(total);
+    await user.click(screen.getByRole('button', { name: /blocked/i }));
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(countRows()).toBe(total);
+  });
+
   it('lists users and filters them without a raw "no data" dead end', async () => {
     const user = userEvent.setup();
     renderScreen(<AdminUsersPage />, asAdmin);
@@ -239,8 +256,9 @@ describe('Admin entry point in the user shell', () => {
     await screen.findByText(PROFILE_NAME);
     await user.click(accountMenuTrigger());
 
-    // The menu really is open — Settings proves it — and the entry is absent.
-    expect(await screen.findByRole('menuitem', { name: /settings/i })).toBeInTheDocument();
+    expect(await screen.findByRole('menuitem', { name: /sign out/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
+    expect(screen.queryByRole('menuitem', { name: /settings/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: /admin area/i })).not.toBeInTheDocument();
   });
 
@@ -252,9 +270,8 @@ describe('Admin entry point in the user shell', () => {
     await user.click(accountMenuTrigger());
 
     // ADMIN_NAV already reaches these screens, so the shortcut would be noise.
-    expect(
-      await screen.findByRole('menuitem', { name: /all admin sections/i }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('menuitem', { name: /sign out/i })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /all admin sections/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: /admin area/i })).not.toBeInTheDocument();
   });
 });

@@ -33,8 +33,9 @@ Deno.serve(async (req) => {
     userId = user.id;
     await requireActiveAccount(db, user.id);
     const body = await parseBody(req, Body);
+    // Only validated keys may reach privileged cleanup, even on early errors.
+    assertOwnedPath(body.path, user.id);
     path = body.path;
-    assertOwnedPath(path, user.id);
 
     // Rate limited here rather than before parseBody: the check must run
     // before any download or parsing work, but `path` has to be resolved
@@ -77,7 +78,7 @@ Deno.serve(async (req) => {
   } finally {
     if (userId && path) {
       const { error } = await db.storage.from(BUCKET).remove([path]);
-      if (error) console.error('staged_file_delete_failed', error.message);
+      if (error) console.error('staged_file_delete_failed');
     }
   }
 });

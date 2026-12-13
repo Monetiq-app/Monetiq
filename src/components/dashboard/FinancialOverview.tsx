@@ -7,8 +7,9 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Amount } from '@/components/ui/data';
+import { LiquidWave } from '@/components/dashboard/LiquidWave';
 
 type FinancialOverviewProps = {
   income: number;
@@ -38,7 +39,12 @@ function FinancialCard({
   index,
 }: FinancialCardProps) {
   const reduceMotion = useReducedMotion();
-  const featured = variant === 'remaining';
+  const featured = variant !== 'income';
+  const overspent =
+    (variant === 'remaining' && value < 0) ||
+    (variant === 'expense' &&
+      percentage !== null &&
+      percentage > 100);
 
   const styles = {
     income: {
@@ -46,7 +52,7 @@ function FinancialCard({
       progress: 'bg-emerald-500',
     },
     expense: {
-      icon: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400',
+      icon: 'bg-white/15 text-rose-200',
       progress: 'bg-rose-500',
     },
     remaining: {
@@ -60,24 +66,35 @@ function FinancialCard({
   return (
     <motion.article
       initial={
-        reduceMotion ? false : { opacity: 0, y: 16 }
+        reduceMotion ? false : { opacity: 0, y: 6 }
       }
       animate={{ opacity: 1, y: 0 }}
       whileHover={
-        reduceMotion ? undefined : { y: -4 }
+        reduceMotion ? undefined : { y: -2, transition: { duration: 0.16, ease: 'easeOut' } }
       }
       transition={{
-        duration: reduceMotion ? 0 : 0.35,
-        delay: reduceMotion ? 0 : index * 0.08,
+        duration: reduceMotion ? 0 : 0.24,
+        delay: reduceMotion ? 0 : index * 0.04,
       }}
       className={`relative isolate flex min-w-0 flex-col
         overflow-hidden rounded-panel border p-5
         sm:p-6 transition-colors ${
           featured
-            ? 'border-transparent bg-action text-white'
-            : 'border-hairline bg-surface hover:border-action/30'
+            ? overspent
+              ? 'border-error/30 bg-[#542C30] text-white'
+              : 'border-transparent bg-action text-white'
+            : overspent
+              ? 'border-error/40 bg-surface'
+              : 'border-hairline bg-surface hover:border-action/30'
         }`}
     >
+      {variant !== 'income' && (
+        <LiquidWave
+          percentage={percentage}
+          variant={variant}
+          overspent={overspent}
+        />
+      )}
       {featured && (
         <>
           <div
@@ -120,15 +137,25 @@ function FinancialCard({
         {label}
       </p>
 
-      <div className="mt-2 break-words text-3xl font-bold tracking-tight sm:text-4xl">
-        <Amount
-          value={value}
-          className={
-            featured
-              ? '!text-white'
-              : '!text-heading'
-          }
-        />
+      <div className={`mt-2 break-words font-bold tracking-tight ${
+        Math.abs(value) >= 1000000 ? 'text-xl sm:text-2xl' : 'text-3xl sm:text-4xl'
+      }`}>
+        {/* Reveal only the real balance, without counting through invented values. */}
+        <AnimatePresence initial={false}>
+          <motion.span
+            key={value}
+            className="block"
+            initial={reduceMotion ? false : { opacity: 0.55, y: 2 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.2, ease: 'easeOut' }}
+          >
+            <Amount
+              value={value}
+              decimals={!Number.isInteger(value)}
+              className={featured ? '!text-white' : '!text-heading'}
+            />
+          </motion.span>
+        </AnimatePresence>
       </div>
 
       <p
@@ -139,37 +166,14 @@ function FinancialCard({
         {caption}
       </p>
 
-      <div className="mt-auto pt-6">
-        {percentage !== null && (
-          <div
-            aria-hidden="true"
-            className={`h-2 overflow-hidden rounded-full ${
-              featured ? 'bg-white/20' : 'bg-sunken'
-            }`}
-          >
-            <motion.div
-              initial={
-                reduceMotion ? false : { width: 0 }
-              }
-              animate={{
-                width: `${Math.min(
-                  100,
-                  Math.max(0, percentage)
-                )}%`,
-              }}
-              transition={{
-                duration: reduceMotion ? 0 : 0.8,
-                delay: reduceMotion ? 0 : 0.2,
-                ease: 'easeOut',
-              }}
-              className={`h-full rounded-full ${style.progress}`}
-            />
-          </div>
-        )}
-
+      <div className="mt-auto pt-8">
         <p
-          className={`mt-2 text-xs font-medium ${
-            featured ? 'text-white/90' : 'text-muted'
+          className={`text-xs font-medium ${
+            featured
+              ? 'text-white/90'
+              : overspent
+                ? 'text-error-text'
+                : 'text-muted'
           }`}
         >
           {percentageLabel}
@@ -184,7 +188,7 @@ export function FinancialOverview({
   expenses,
   transactionCount,
 }: FinancialOverviewProps) {
-  const remaining = income - expenses;
+  const remaining = Math.round((income - expenses) * 100) / 100;
 
   const spentPercentage =
     income > 0 ? (expenses / income) * 100 : null;

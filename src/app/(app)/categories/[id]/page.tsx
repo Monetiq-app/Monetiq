@@ -13,7 +13,7 @@ import {
   ErrorState,
   StatCard,
 } from '@/components/ui/data';
-import { Badge, Button, Card, CardHeader, Skeleton } from '@/components/ui/primitives';
+import { Badge, ButtonLink, Card, CardHeader, Skeleton } from '@/components/ui/primitives';
 import { friendlyMessage } from '@/lib/api/errors';
 import { useBudgetProgress, useCategories, useLedger } from '@/lib/queries/hooks';
 
@@ -59,9 +59,7 @@ export default function CategoryDetailPage() {
           testId="category-not-found"
           title="That category no longer exists"
           actions={
-            <Link href="/analytics">
-              <Button>Back to analytics</Button>
-            </Link>
+            <ButtonLink href="/analytics">Back to analytics</ButtonLink>
           }
         />
       </>
@@ -74,9 +72,7 @@ export default function CategoryDetailPage() {
         title={category.name}
         description={`${rows.length} transactions`}
         actions={
-          <Link href="/analytics">
-            <Button variant="outline">Back to analytics</Button>
-          </Link>
+          <ButtonLink href="/analytics" variant="outline">Back to analytics</ButtonLink>
         }
       />
 
@@ -105,7 +101,7 @@ export default function CategoryDetailPage() {
               <li key={r.id}>
                 <Link
                   href={`/expenses/${r.id}`}
-                  className="flex items-center gap-3 py-3 hover:bg-cream-200"
+                  className="flex items-center gap-3 py-3 hover:bg-sunken"
                 >
                   <CategoryTile name={category.name} tint={category.tint} size="sm" />
                   <span className="min-w-0 flex-1">

@@ -13,7 +13,7 @@ import {
 } from 'recharts';
 
 import { CategoryDonutSection } from '@/components/ui/charts';
-import { Card, CardHeader } from '@/components/ui/primitives';
+import { Button, Card, CardHeader, Skeleton } from '@/components/ui/primitives';
 import { formatINR } from '@/lib/finance';
 
 type SpendingPoint = {
@@ -22,11 +22,15 @@ type SpendingPoint = {
 };
 
 type DashboardAnalyticsProps = {
+  pending?: boolean;
+  onRetry?: () => void;
   dailySpending: SpendingPoint[];
   breakdown: Record<string, number>;
 };
 
 export function DashboardAnalytics({
+  pending,
+  onRetry,
   dailySpending,
   breakdown,
 }: DashboardAnalyticsProps) {
@@ -43,9 +47,9 @@ export function DashboardAnalytics({
       className="mt-6 grid gap-4 xl:grid-cols-5"
     >
       <motion.div
-        initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+        initial={reduceMotion ? false : { opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: reduceMotion ? 0 : 0.4 }}
+        transition={{ duration: reduceMotion ? 0 : 0.24 }}
         className="min-w-0 xl:col-span-3"
       >
         <Card className="h-full">
@@ -54,7 +58,12 @@ export function DashboardAnalytics({
             description="Track your daily expenses this month."
           />
 
-          {hasExpenses ? (
+          {onRetry ? (
+            <div role="alert" className="space-y-3 py-6 text-muted">
+              <p>Daily spending is unavailable. Monthly totals are still available.</p>
+              <Button variant="outline" onClick={onRetry}>Retry daily chart</Button>
+            </div>
+          ) : pending ? <Skeleton className="h-64" /> : hasExpenses ? (
             <div className="h-[280px] w-full min-w-0 sm:h-[320px]">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
@@ -119,7 +128,7 @@ export function DashboardAnalytics({
 
                   <Tooltip
                     formatter={(value) => [
-                      formatINR(Number(value)),
+                      formatINR(Number(value), { decimals: true }),
                       'Expenses',
                     ]}
                     contentStyle={{
@@ -145,12 +154,11 @@ export function DashboardAnalytics({
                     stroke="#528361"
                     strokeWidth={3}
                     fill={`url(#${gradientId})`}
-                    animationDuration={900}
-                    isAnimationActive={!reduceMotion}
+                    isAnimationActive={false}
                     activeDot={{
                       r: 5,
                       fill: '#528361',
-                      stroke: '#FFFFFF',
+                      stroke: 'rgb(var(--color-surface))',
                       strokeWidth: 2,
                     }}
                   />
@@ -171,11 +179,11 @@ export function DashboardAnalytics({
       </motion.div>
 
       <motion.div
-        initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+        initial={reduceMotion ? false : { opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{
-          duration: reduceMotion ? 0 : 0.4,
-          delay: reduceMotion ? 0 : 0.1,
+          duration: reduceMotion ? 0 : 0.24,
+          delay: reduceMotion ? 0 : 0.06,
         }}
         className="min-w-0 xl:col-span-2"
       >

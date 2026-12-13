@@ -19,6 +19,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      // Exercise the Deno handlers offline using the project's compatible packages.
+      'npm:zod@3.23.8': 'zod',
+      'jsr:@supabase/supabase-js@2': '@supabase/supabase-js',
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },

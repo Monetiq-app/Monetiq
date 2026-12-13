@@ -10,30 +10,44 @@
 import { z } from 'zod';
 
 // -------------------------------------------------------------- primitives --
+// Converting integer paise back to rupees avoids a fixed tolerance that
+// rejects legitimate large amounts when multiplication introduces rounding.
+function hasWholePaise(value: number): boolean {
+  return Math.round(value * 100) / 100 === value;
+}
+
 /** Rupee amount: positive, at most 2 decimal places, within numeric(14,2). */
 export const positiveAmount = z
   .number({ invalid_type_error: 'Enter a valid amount.' })
   .finite('Enter a valid amount.')
   .positive('Amount must be greater than zero.')
   .max(999_999_999_999.99, 'That amount is too large.')
-  // Math.round() always yields an integer, so comparing it to itself can never
-  // fail. Compare the scaled value against its own rounding instead, with an
-  // epsilon for binary floating point (1250.5 * 100 is not exactly 125050).
-  .refine(
-    (n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6,
-    'Use at most two decimal places.',
-  );
+  .refine(hasWholePaise, 'Use at most two decimal places.');
 
 export const nonNegativeAmount = z
   .number({ invalid_type_error: 'Enter a valid amount.' })
   .finite('Enter a valid amount.')
   .min(0, 'Amount cannot be negative.')
-  .max(999_999_999_999.99, 'That amount is too large.');
+  .max(999_999_999_999.99, 'That amount is too large.')
+  .refine(hasWholePaise, 'Use at most two decimal places.');
 
 export const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use the format YYYY-MM-DD.')
-  .refine((s) => !Number.isNaN(Date.parse(s)), 'That is not a real date.');
+  .refine((s) => {
+    const time = Date.parse(s);
+    return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === s;
+  }, 'That is not a real date.')
+  .refine((s) => s >= '1900-01-01' && s <= '2100-12-31', 'Enter a year from 1900 to 2100.');
+
+export function invalidDateRange(from: string, to: string, required = false): boolean {
+  return Boolean(
+    (required && (!from || !to)) ||
+    (from && !isoDate.safeParse(from).success) ||
+    (to && !isoDate.safeParse(to).success) ||
+    (from && to && to < from)
+  );
+}
 
 export const uuid = z.string().uuid('Invalid identifier.');
 

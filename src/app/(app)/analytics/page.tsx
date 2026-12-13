@@ -17,14 +17,16 @@ import {
   IncomeExpenseSavingsTrend,
   type TrendPoint,
 } from '@/components/ui/charts';
-import { Button, Card, CardHeader, Input, Skeleton } from '@/components/ui/primitives';
-import { Tabs } from '@/components/ui/overlay';
+import { Card, CardHeader, Input, Skeleton } from '@/components/ui/primitives';
+import { invalidDateRange } from '@/lib/validation/schemas';
+import { TrendRangeFilter, useTrendRange } from '@/components/ui/trend-range';
+import { FilterPanel } from '@/components/ui/FilterPanel';
+import { Select } from '@/components/ui/primitives';
 import {
   formatINR,
   incomeForMonth,
   monthEnd,
   monthStart,
-  monthlyRecurringIncome,
   monthsBetween,
   savingsRatePct,
   yearEnd,
@@ -35,36 +37,9 @@ import {
   useAnalyticsRollup,
   useCategories,
   useIncomeSources,
-  useLedger,
 } from '@/lib/queries/hooks';
 
 type RangeMode = 'monthly' | 'yearly' | 'custom';
-
-// Derived from today, not hardcoded — a fixed range shows the wrong period
-// the moment the calendar moves on.
-const RANGES: Record<Exclude<RangeMode, 'custom'>, { from: string; to: string }> = {
-  monthly: { from: monthStart(), to: monthEnd() },
-  yearly: { from: yearStart(), to: yearEnd() },
-};
-
-/**
- * The trend chart's own time range.
- *
- * Deliberately separate from the page's range tabs above, which drive the
- * summary cards and the category donut. The trend reaches back up to two
- * years, far beyond what those cards are asking about, so tying the two
- * together would silently widen the rest of the page.
- */
-type TrendRange = '6m' | '1y' | '2y' | 'custom';
-
-/** Inclusive `YYYY-MM` bounds ending with the current month. */
-function trendBounds(range: TrendRange, months: number): { from: string; to: string } {
-  const now = new Date();
-  const to = monthEnd(now);
-  const back = range === '6m' ? 5 : range === '1y' ? 11 : range === '2y' ? 23 : months;
-  const start = new Date(now.getFullYear(), now.getMonth() - back, 1);
-  return { from: monthStart(start), to };
-}
 
 function TrendSummary({ points }: { points: TrendPoint[] }) {
   const income = points.reduce((s, p) => s + p.income, 0);
@@ -75,7 +50,7 @@ function TrendSummary({ points }: { points: TrendPoint[] }) {
     { label: 'Total income', value: formatINR(income) },
     { label: 'Total expenses', value: formatINR(expense) },
     { label: 'Total savings', value: formatINR(savings) },
-    { label: 'Savings rate', value: `${savingsRatePct(income, expense)}%` },
+    { label: 'Savings rate', value: income > 0 ? `${savingsRatePct(income, expense)}%` : '—' },
   ];
 
   return (
@@ -83,7 +58,7 @@ function TrendSummary({ points }: { points: TrendPoint[] }) {
       {cells.map((c) => (
         <div key={c.label} className="min-w-0">
           <dt className="truncate text-caption text-muted">{c.label}</dt>
-          <dd className="tabular mt-0.5 truncate text-h4 font-medium text-heading">{c.value}</dd>
+          <dd className="tabular mt-0.5 break-words text-h4 font-medium text-heading">{c.value}</dd>
         </div>
       ))}
     </dl>
@@ -99,60 +74,61 @@ function TrendSummary({ points }: { points: TrendPoint[] }) {
 export default function AnalyticsPage() {
   const [mode, setMode] = useState<RangeMode>('monthly');
 
-  // The trend chart's own controls, independent of the page range above.
-  const [trendRange, setTrendRange] = useState<TrendRange>('6m');
-  const [trendFrom, setTrendFrom] = useState(trendBounds('6m', 6).from);
-  const [trendTo, setTrendTo] = useState(trendBounds('6m', 6).to);
+  const trendWindow = useTrendRange();
   const [customFrom, setCustomFrom] = useState(monthStart());
   const [customTo, setCustomTo] = useState(monthEnd());
+  const [draftMode, setDraftMode] =
+    useState<RangeMode>('monthly');
 
-  const rangeInvalid = mode === 'custom' && Boolean(customFrom && customTo && customTo < customFrom);
+  const [draftFrom, setDraftFrom] =
+    useState(monthStart());
 
-  const range =
-    mode === 'custom'
-      ? { from: customFrom, to: customTo }
-      : RANGES[mode];
+  const [draftTo, setDraftTo] =
+    useState(monthEnd());
 
-  const ledger = useLedger({
-    from: rangeInvalid ? null : range.from,
-    to: rangeInvalid ? null : range.to,
-    pageSize: 1000,
-  });
+  const draftInvalid =
+    draftMode === 'custom' &&
+    invalidDateRange(draftFrom, draftTo, true);
+
+  function applyRangeFilters() {
+    if (draftInvalid) return;
+
+    setMode(draftMode);
+    setCustomFrom(draftFrom);
+    setCustomTo(draftTo);
+  }
+
+  function resetRangeFilters() {
+    setDraftMode('monthly');
+    setDraftFrom(monthStart());
+    setDraftTo(monthEnd());
+
+    setMode('monthly');
+    setCustomFrom(monthStart());
+    setCustomTo(monthEnd());
+  }
+
+  const range = mode === 'custom' ? { from: customFrom, to: customTo }
+    : mode === 'monthly' ? { from: monthStart(), to: monthEnd() }
+    : { from: yearStart(), to: yearEnd() };
+  const summary = useAnalyticsRollup(range.from, range.to);
   const categories = useCategories();
   const income = useIncomeSources();
-
-  const categoryById = useMemo(
-    () => new Map((categories.data ?? []).map((c) => [c.id, c])),
-    [categories.data],
-  );
-
-  // Memoised so the derived useMemo blocks below keep a stable dependency.
-  const rows = useMemo(() => ledger.data?.rows ?? [], [ledger.data]);
-  const spend = rows.reduce((s, r) => s + Number(r.amount), 0);
-
-  // Every month the selected range covers, whether or not anything was spent
-  // in it. Driving the axis off the ledger instead made months with no
-  // spending disappear from the chart.
-  const monthKeys = useMemo(
-    () => (rangeInvalid ? [] : monthsBetween(range.from.slice(0, 7), range.to.slice(0, 7))),
-    [rangeInvalid, range.from, range.to],
-  );
-
-  const perMonthIncome = monthlyRecurringIncome(
-    (income.data ?? []).map((i) => ({
-      amount: Number(i.amount),
-      frequency: i.frequency as 'one_time' | 'monthly',
-    })),
-  );
-  const totalIncome = perMonthIncome * Math.max(1, monthKeys.length);
-
-  /* ------------------------------------------------- the trend chart data */
-
-  const trendWindow =
-    trendRange === 'custom'
-      ? { from: trendFrom, to: trendTo }
-      : trendBounds(trendRange, 6);
-  const trendInvalid = Boolean(trendWindow.to < trendWindow.from);
+  const spend = (summary.data?.byMonth ?? []).reduce((sum, row) => sum + row.total, 0);
+  const count = (summary.data?.byMonth ?? []).reduce((sum, row) => sum + row.count, 0);
+  const sources = useMemo(() => (income.data ?? []).map((source) => ({
+    amount: Number(source.amount),
+    frequency: source.frequency as 'one_time' | 'monthly',
+    received_or_start_date: source.received_or_start_date,
+    is_active: source.is_active,
+  })), [income.data]);
+  // Recurring sources are monthly amounts. One-time receipts use the exact date range.
+  const included = sources.filter((source) => source.frequency === 'monthly'
+    ? source.received_or_start_date <= range.to
+    : source.received_or_start_date >= range.from && source.received_or_start_date <= range.to);
+  const totalIncome = monthsBetween(range.from.slice(0, 7), range.to.slice(0, 7))
+    .reduce((sum, month) => sum + incomeForMonth(included, month), 0);
+  const trendInvalid = trendWindow.invalid;
 
   // Aggregated in Postgres. Two years of expenses would be thousands of rows
   // to sum in the browser, and a paged read would truncate the total rather
@@ -167,82 +143,128 @@ export default function AnalyticsPage() {
     // Income is resolved per month from each source's own start date, not by
     // spreading today's figure across the range. Doing the latter credits the
     // user with income in months before the source existed.
-    const sources = (income.data ?? []).map((i) => ({
-      amount: Number(i.amount),
-      frequency: i.frequency as 'one_time' | 'monthly',
-      received_or_start_date: i.received_or_start_date,
-      is_active: i.is_active,
-    }));
-
+    const eligible = sources.filter((source) => source.received_or_start_date <= trendWindow.to &&
+      (source.frequency === 'monthly' || source.received_or_start_date >= trendWindow.from));
     return monthsBetween(trendWindow.from.slice(0, 7), trendWindow.to.slice(0, 7)).map(
       (month) => {
         const expense = spent.get(month) ?? 0;
-        const earned = incomeForMonth(sources, month);
+        const earned = incomeForMonth(eligible, month);
         return { month, income: earned, expense, savings: earned - expense };
       },
     );
-  }, [rollup.data, trendWindow.from, trendWindow.to, trendInvalid, income.data]);
+  }, [rollup.data, trendWindow.from, trendWindow.to, trendInvalid, sources]);
 
   const breakdown = useMemo(() => {
-    const out: Record<string, number> = {};
-    rows.forEach((r) => {
-      const name = r.category_id
-        ? (categoryById.get(r.category_id)?.name ?? 'Uncategorised')
-        : 'Uncategorised';
-      out[name] = Number((out[name] ?? 0) + Number(r.amount));
-    });
+    const out: Record<string, number> = Object.create(null);
+    for (const row of summary.data?.byCategory ?? []) {
+      const name = row.name || 'Uncategorised';
+      out[name] = (out[name] ?? 0) + row.total;
+    }
     return out;
-  }, [rows, categoryById]);
+  }, [summary.data]);
 
   return (
     <>
       <PageHeader
         title="Analytics"
-        description="Built from your expense ledger."
       />
 
       <div className="mb-4">
         <InfoBanner tone="info" testId="analytics-source-note">
-          These figures come from your expense ledger only. Bank statement analysis is a
-          separate feature and is never mixed in here.
+          Spending comes from your expense ledger only. Statement imports stay separate.
         </InfoBanner>
       </div>
 
-      <Card className="mb-4">
-        <Tabs
-          label="Time range"
-          value={mode}
-          onChange={(v) => setMode(v as RangeMode)}
-          tabs={[
-            { value: 'monthly', label: 'This month' },
-            { value: 'yearly', label: 'This year' },
-            { value: 'custom', label: 'Custom range' },
-          ]}
-        />
-        {mode === 'custom' && (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Input
-              label="From"
-              type="date"
-              value={customFrom}
-              onChange={(e) => setCustomFrom(e.target.value)}
-            />
-            <Input
-              label="To"
-              type="date"
-              value={customTo}
-              onChange={(e) => setCustomTo(e.target.value)}
-              error={
-                rangeInvalid ? 'The end date must not be before the start date.' : undefined
-              }
-            />
+
+      <Card className="mb-4 overflow-visible">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-caption text-muted">
+              Showing period
+            </p>
+
+            <h3 className="mt-1 text-h4 text-heading">
+              {mode === 'monthly'
+                ? 'This month'
+                : mode === 'yearly'
+                  ? 'This year'
+                  : 'Custom range'}
+            </h3>
+
+            <p className="mt-1 text-body-2 text-muted">
+              {range.from} — {range.to}
+            </p>
           </div>
-        )}
+
+          <FilterPanel
+            onOpen={() => {
+              setDraftMode(mode);
+              setDraftFrom(customFrom);
+              setDraftTo(customTo);
+            }}
+            title="Analytics filters"
+            buttonLabel="Time range"
+            activeCount={mode === 'monthly' ? 0 : 1}
+            onApply={applyRangeFilters}
+            onReset={resetRangeFilters}
+            applyDisabled={draftInvalid}
+          >
+            <Select
+              label="Select period"
+              value={draftMode}
+              onChange={(e) =>
+                setDraftMode(e.target.value as RangeMode)
+              }
+              options={[
+                {
+                  value: 'monthly',
+                  label: 'This month',
+                },
+                {
+                  value: 'yearly',
+                  label: 'This year',
+                },
+                {
+                  value: 'custom',
+                  label: 'Custom range',
+                },
+              ]}
+            />
+
+            {draftMode === 'custom' && (
+              <div className="space-y-3">
+                <Input
+                  label="From date"
+                  type="date"
+                  value={draftFrom}
+                  onChange={(e) =>
+                    setDraftFrom(e.target.value)
+                  }
+                />
+
+                <Input
+                  label="To date"
+                  type="date"
+                  value={draftTo}
+                  onChange={(e) =>
+                    setDraftTo(e.target.value)
+                  }
+                  error={
+                    draftInvalid
+                      ? 'Please select a valid date range.'
+                      : undefined
+                  }
+                />
+              </div>
+            )}
+          </FilterPanel>
+        </div>
       </Card>
 
-      {ledger.error ? (
-        <ErrorState description={friendlyMessage(ledger.error)} onRetry={() => ledger.refetch()} />
-      ) : ledger.isPending ? (
+
+      {summary.error || income.error ? (
+        <ErrorState description={friendlyMessage(summary.error ?? income.error)} onRetry={() => { summary.refetch(); income.refetch(); }} />
+      ) : summary.isPending || income.isPending ? (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
             {Array.from({ length: 3 }).map((_, i) => (
@@ -259,7 +281,7 @@ export default function AnalyticsPage() {
             up to two years — so gating it here would hide a chart that has
             plenty of data just because nothing was spent this month.
           */}
-          {rows.length === 0 ? (
+          {count === 0 && totalIncome === 0 ? (
             <EmptyState
               icon={BarChart3}
               testId="analytics-empty"
@@ -268,65 +290,25 @@ export default function AnalyticsPage() {
             />
           ) : (
             <div className="grid gap-4 sm:grid-cols-3">
-              <StatCard label="Income" value={<Amount value={totalIncome} />} tone="positive" />
+              <StatCard label="Income" caption="Monthly income plus one-time receipts" value={<Amount value={totalIncome} />} tone="positive" />
               <StatCard label="Expenses" value={<Amount value={spend} />} tone="negative" />
               <StatCard
                 label="Savings rate"
-                value={<span className="tabular">{savingsRatePct(totalIncome, spend)}%</span>}
-                caption={`${formatRange(range)} · ${rows.length} transactions`}
+                value={<span className="tabular">{totalIncome > 0 ? `${savingsRatePct(totalIncome, spend)}%` : '—'}</span>}
+                caption={`${formatRange(range)} · ${count} transactions`}
               />
             </div>
           )}
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
-            <Card>
+            <Card className="overflow-visible">
               <CardHeader
                 title="Income against spending"
                 action={
-                  <div className="flex flex-wrap gap-1">
-                    {(
-                      [
-                        ['6m', '6M'],
-                        ['1y', '1Y'],
-                        ['2y', '2Y'],
-                        ['custom', 'Custom'],
-                      ] as Array<[TrendRange, string]>
-                    ).map(([value, label]) => (
-                      <Button
-                        key={value}
-                        size="sm"
-                        variant={trendRange === value ? 'primary' : 'text'}
-                        aria-pressed={trendRange === value}
-                        onClick={() => setTrendRange(value)}
-                      >
-                        {label}
-                      </Button>
-                    ))}
-                  </div>
+                  <TrendRangeFilter window={trendWindow} />
                 }
               />
 
-              {trendRange === 'custom' && (
-                <div className="mb-4 grid gap-3 sm:grid-cols-2">
-                  <Input
-                    label="Trend from"
-                    type="date"
-                    value={trendFrom}
-                    onChange={(e) => setTrendFrom(e.target.value)}
-                  />
-                  <Input
-                    label="Trend to"
-                    type="date"
-                    value={trendTo}
-                    onChange={(e) => setTrendTo(e.target.value)}
-                    error={
-                      trendInvalid
-                        ? 'The end date must not be before the start date.'
-                        : undefined
-                    }
-                  />
-                </div>
-              )}
 
               {rollup.error ? (
                 <ErrorState
@@ -361,7 +343,7 @@ export default function AnalyticsPage() {
                       <li key={name}>
                         <Link
                           href={`/categories/${cat.id}`}
-                          className="inline-flex rounded-pill bg-action-soft px-3 py-1 text-body-2 text-action hover:bg-indigo-100"
+                          className="inline-flex rounded-pill bg-action-soft px-3 py-1 text-body-2 text-action hover:bg-action/10"
                         >
                           {name}
                         </Link>

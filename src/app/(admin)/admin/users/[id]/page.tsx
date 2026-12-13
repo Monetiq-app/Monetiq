@@ -1,13 +1,12 @@
 'use client';
 
 import { Ban, ShieldCheck, UserX } from 'lucide-react';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 
 import { PageHeader } from '@/components/shell/AppShell';
 import { EmptyState, ErrorState, InfoBanner } from '@/components/ui/data';
-import { Avatar, Badge, Button, Card, CardHeader, Skeleton } from '@/components/ui/primitives';
+import { Avatar, Badge, Button, ButtonLink, Card, CardHeader, Skeleton } from '@/components/ui/primitives';
 import { ConfirmDialog, useToast } from '@/components/ui/overlay';
 import { errorCodeOf, friendlyMessage } from '@/lib/api/errors';
 import {
@@ -45,9 +44,7 @@ export default function AdminUserDetailPage() {
             testId="admin-user-not-found"
             title="No such user"
             actions={
-              <Link href="/admin/users">
-                <Button>Back to users</Button>
-              </Link>
+              <ButtonLink href="/admin/users">Back to users</ButtonLink>
             }
           />
         ) : (

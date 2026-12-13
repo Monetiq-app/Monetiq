@@ -29,7 +29,7 @@ export function Amount({
   value,
   signed = false,
   direction,
-  decimals = false,
+  decimals = !Number.isInteger(Math.round(value * 100) / 100),
   className,
   tone,
 }: {
@@ -96,7 +96,7 @@ export function CategoryTile({
       aria-hidden
       data-testid="category-tile"
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-xl font-semibold text-zinc-800',
+        'inline-flex shrink-0 items-center justify-center rounded-xl font-semibold text-heading',
         categoryTintClass(tint),
         size === 'md' ? 'h-10 w-10 text-body-2' : 'h-8 w-8 text-caption',
       )}
@@ -329,13 +329,13 @@ export function FilterChip({
   onRemove: () => void;
 }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-pill bg-action-soft py-1 pl-3 pr-1.5 text-body-2 text-action">
+    <span className="inline-flex max-w-full items-center gap-1.5 break-all rounded-pill bg-action-soft py-1 pl-3 pr-1.5 text-body-2 text-action">
       {label}
       <button
         type="button"
         onClick={onRemove}
         aria-label={`Remove filter: ${label}`}
-        className="inline-flex h-5 w-5 items-center justify-center rounded-circle hover:bg-indigo-100"
+        className="inline-flex h-5 w-5 items-center justify-center rounded-circle hover:bg-action/10"
       >
         <X aria-hidden strokeWidth={1.75} className="h-3.5 w-3.5" />
       </button>
@@ -361,7 +361,7 @@ export function EmptyState({
   return (
     <div
       data-testid={testId ?? 'empty-state'}
-      className="flex flex-col items-center rounded-card border border-dashed border-hairline bg-surface px-6 py-12 text-center"
+      className="surface-enter flex flex-col items-center rounded-card border border-dashed border-hairline bg-surface px-6 py-12 text-center"
     >
       {Icon && (
         <span className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-circle bg-action-soft text-action">

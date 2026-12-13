@@ -59,13 +59,13 @@ export function AuthModal({
             duration: reducedMotion ? 0 : 0.3,
             ease: [0.22, 1, 0.36, 1],
           }}
-          className="pointer-events-auto relative max-h-[90dvh] w-full max-w-[850px] overflow-y-auto rounded-[24px] border border-[#DCE3D9] bg-[#FAF9F6] shadow-2xl"
+          className="pointer-events-auto relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-[24px] border border-hairline bg-page shadow-2xl"
         >
           <button
             type="button"
             onClick={closeModal}
             aria-label="Close authentication"
-            className="absolute right-4 top-4 z-50 flex h-9 w-9 items-center justify-center rounded-full text-[#53665A] transition-colors hover:bg-[#E5EBE1]"
+            className="absolute right-4 top-4 z-50 flex h-9 w-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-sunken"
           >
             <X className="h-5 w-5" />
           </button>

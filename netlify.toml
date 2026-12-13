@@ -63,6 +63,8 @@
     # Do not leak full URLs (which can carry ids) to other origins.
     Referrer-Policy = "strict-origin-when-cross-origin"
     # Drop powerful features the app does not use.
-    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+    # Allow same-origin camera access for receipt scanning.
+    # Keep unnecessary device permissions disabled.
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=(), payment=()"
     # HTTPS only, including subdomains, once seen.
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"

@@ -3,6 +3,7 @@
 import { ClipboardList, SearchX } from 'lucide-react';
 import { useState } from 'react';
 
+import { ChoiceFilter } from '@/components/ui/FilterPanel';
 import { PageHeader } from '@/components/shell/AppShell';
 import {
   EmptyState,
@@ -12,7 +13,7 @@ import {
   Table,
   type Column,
 } from '@/components/ui/data';
-import { Badge, Card, Select } from '@/components/ui/primitives';
+import { Badge, Card } from '@/components/ui/primitives';
 import { friendlyMessage } from '@/lib/api/errors';
 import { useAdminAuditLog } from '@/lib/queries/hooks';
 import type { Tables } from '@/lib/supabase/types';
@@ -81,17 +82,20 @@ export default function AdminAuditPage() {
       </div>
 
       <Card className="mb-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <SearchInput
-            label="Search audit entries"
-            value={search}
-            onChange={setSearch}
-            placeholder="Search action or target"
-          />
-          <Select
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1 sm:max-w-sm">
+            <SearchInput
+              label="Search audit entries"
+              value={search}
+              onChange={setSearch}
+              placeholder="Search action or target"
+            />
+          </div>
+          <ChoiceFilter
+            defaultValue="all"
             label="Result"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={setStatus}
             options={[
               { value: 'all', label: 'All' },
               { value: 'successful', label: 'Successful' },

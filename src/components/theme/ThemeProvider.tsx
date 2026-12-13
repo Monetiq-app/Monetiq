@@ -15,7 +15,6 @@ export function ThemeProvider({
       enableSystem
       enableColorScheme
       storageKey="monetiq-theme"
-      disableTransitionOnChange
     >
       {children}
     </NextThemesProvider>

@@ -1,14 +1,13 @@
 'use client';
 
 import { CheckCircle2 } from 'lucide-react';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 
 import { PageHeader } from '@/components/shell/AppShell';
 import { useWriteDisabledReason } from '@/components/shell/BlockedBanner';
 import { EmptyState, ErrorState, InfoBanner } from '@/components/ui/data';
-import { Avatar, Badge, Button, Card, Skeleton, Textarea } from '@/components/ui/primitives';
+import { Avatar, Badge, Button, ButtonLink, Card, Skeleton, Textarea } from '@/components/ui/primitives';
 import { ConfirmDialog, useToast } from '@/components/ui/overlay';
 import { errorCodeOf, friendlyMessage } from '@/lib/api/errors';
 import { TICKET_BODY_MAX, ticketReplySchema } from '@/lib/validation/schemas';
@@ -52,9 +51,7 @@ export default function TicketThreadPage() {
             testId="ticket-not-found"
             title="That ticket no longer exists"
             actions={
-              <Link href="/help-desk">
-                <Button>Back to help desk</Button>
-              </Link>
+              <ButtonLink href="/help-desk">Back to help desk</ButtonLink>
             }
           />
         ) : (

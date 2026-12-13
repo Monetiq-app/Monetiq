@@ -57,10 +57,10 @@ export function DashboardWelcome({
       {/* Personalised greeting */}
       <motion.div
         initial={
-          reduceMotion ? false : { opacity: 0, y: 12 }
+          reduceMotion ? false : { opacity: 0, y: 6 }
         }
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: reduceMotion ? 0 : 0.4 }}
+        transition={{ duration: reduceMotion ? 0 : 0.24 }}
       >
         <p className="mb-2 text-caption font-semibold uppercase tracking-widest text-muted">
           Your financial workspace
@@ -78,14 +78,14 @@ export function DashboardWelcome({
       {/* Welcome hero */}
       <motion.section
         initial={
-          reduceMotion ? false : { opacity: 0, y: 16 }
+          reduceMotion ? false : { opacity: 0, y: 6 }
         }
         animate={{ opacity: 1, y: 0 }}
         transition={{
-          duration: reduceMotion ? 0 : 0.45,
-          delay: reduceMotion ? 0 : 0.08,
+          duration: reduceMotion ? 0 : 0.24,
+          delay: reduceMotion ? 0 : 0.04,
         }}
-        className="relative isolate overflow-hidden rounded-panel border border-white/10 bg-[#17132C] p-6 sm:p-10"
+        className="relative isolate overflow-hidden rounded-panel border border-white/10 bg-[#193B2C] p-6 sm:p-10"
       >
         <div
           aria-hidden="true"
@@ -101,11 +101,11 @@ export function DashboardWelcome({
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5">
             <Sparkles
               size={15}
-              className="text-violet-300"
+              className="text-emerald-300"
               aria-hidden="true"
             />
 
-            <span className="text-xs font-medium text-violet-200">
+            <span className="text-xs font-medium text-emerald-200">
               Your journey starts here
             </span>
           </div>
@@ -120,14 +120,6 @@ export function DashboardWelcome({
             Track smarter, spend consciously and build
             better financial habits — all in one place.
           </p>
-
-          <Link
-            href="/settings"
-            className="mt-6 inline-flex items-center gap-2 rounded-control bg-action px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-action-hover"
-          >
-            Get started
-            <ArrowRight size={17} aria-hidden="true" />
-          </Link>
         </div>
       </motion.section>
 
@@ -153,22 +145,22 @@ export function DashboardWelcome({
                 initial={
                   reduceMotion
                     ? false
-                    : { opacity: 0, y: 16 }
+                    : { opacity: 0, y: 6 }
                 }
                 animate={{ opacity: 1, y: 0 }}
                 whileHover={
                   reduceMotion || step.disabled
                     ? undefined
-                    : { y: -4 }
+                    : { y: -2, transition: { duration: 0.16, ease: 'easeOut' } }
                 }
                 transition={{
-                  duration: reduceMotion ? 0 : 0.35,
-                  delay: reduceMotion ? 0 : index * 0.07,
+                  duration: reduceMotion ? 0 : 0.24,
+                  delay: reduceMotion ? 0 : index * 0.035,
                 }}
                 className="flex h-full flex-col rounded-panel border border-hairline bg-surface p-5 transition-colors hover:border-action/40"
               >
                 <div className="mb-5 flex items-center justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-action-soft text-action dark:text-indigo-300">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-action-soft text-action">
                     <Icon size={23} aria-hidden="true" />
                   </div>
 
@@ -192,7 +184,7 @@ export function DashboardWelcome({
                 ) : (
                   <Link
                     href={step.href}
-                    className="inline-flex w-fit items-center gap-2 text-sm font-medium text-action hover:underline dark:text-indigo-300"
+                    className="inline-flex w-fit items-center gap-2 text-sm font-medium text-action hover:underline"
                   >
                     {step.title}
                     <ArrowRight
@@ -210,19 +202,19 @@ export function DashboardWelcome({
       {/* AI companion */}
       <motion.div
         initial={
-          reduceMotion ? false : { opacity: 0, y: 12 }
+          reduceMotion ? false : { opacity: 0, y: 6 }
         }
         animate={{ opacity: 1, y: 0 }}
         transition={{
-          duration: reduceMotion ? 0 : 0.4,
-          delay: reduceMotion ? 0 : 0.2,
+          duration: reduceMotion ? 0 : 0.24,
+          delay: reduceMotion ? 0 : 0.06,
         }}
       >
         <Link
           href="/chat"
           className="group flex items-center gap-4 rounded-panel border border-hairline bg-surface p-5 transition-colors hover:border-action/40"
         >
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-action-soft text-action dark:text-indigo-300">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-action-soft text-action">
             <Sparkles size={24} aria-hidden="true" />
           </div>
 

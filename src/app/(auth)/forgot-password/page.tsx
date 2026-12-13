@@ -29,7 +29,7 @@ export default function ForgotPasswordPage() {
 
     const outcome = await runAuthCall(() =>
       createClient().auth.resetPasswordForEmail(parsed.data.email, {
-        redirectTo: `${window.location.origin}/reset-password`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
       }),
     );
     setBusy(false);

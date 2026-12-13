@@ -21,7 +21,7 @@ const PROMPTS = [
 export default function ChatPage() {
   const messages = useChatMessages();
   const quota = useQuota();
-  const send = useSendChatMessage();
+  const send = useSendChatMessage(messages.data?.[0]?.conversation_id);
   const writeDisabled = useWriteDisabledReason();
 
   const [draft, setDraft] = useState('');
@@ -31,10 +31,10 @@ export default function ChatPage() {
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [messages.data?.length]);
 
-  const exhausted = (quota.data?.remaining ?? 0) <= 0;
+  const exhausted = !!quota.data && quota.data.remaining <= 0;
   const errorCode = errorCodeOf(send.error);
   // A composer disabled by quota must say so; one disabled by a block says that.
-  const composerDisabled = exhausted || !!writeDisabled || send.isPending;
+  const composerDisabled = !quota.data || !messages.data || exhausted || !!writeDisabled || send.isPending;
 
   // Validated against the same bound the Edge Function enforces, so an
   // over-long message is refused here instead of after a round trip that
@@ -57,11 +57,11 @@ export default function ChatPage() {
     <>
       <PageHeader
         title="AI chat"
-        description="Ask about your own numbers. Answers are generated and may be wrong."
+        description="Your question, recent chat and a financial summary go to the configured AI provider. Avoid sharing account numbers or passwords."
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
-        <div className="order-2 lg:order-1">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="order-2 min-w-0 lg:order-1">
           <Card className="flex min-h-[420px] flex-col">
             {messages.error ? (
               <ErrorState
@@ -81,7 +81,7 @@ export default function ChatPage() {
                 </span>
                 <h3 className="text-h4 font-medium text-heading">Ask about your money</h3>
                 <p className="mt-1 max-w-prose text-body-2 text-muted">
-                  Monetiq can see your ledger, budgets and debts — not your bank statements.
+                  Ask about spending, income, budgets and debts. Bank statements stay separate.
                 </p>
                 <ul className="mt-4 flex flex-wrap justify-center gap-2">
                   {PROMPTS.map((p) => (
@@ -90,7 +90,7 @@ export default function ChatPage() {
                         type="button"
                         onClick={() => setDraft(p)}
                         disabled={composerDisabled}
-                        className="rounded-pill border border-hairline px-3 py-1.5 text-body-2 text-secondary hover:bg-cream-200 disabled:cursor-not-allowed disabled:text-subtle"
+                        className="rounded-pill border border-hairline px-3 py-1.5 text-body-2 text-secondary hover:bg-sunken disabled:cursor-not-allowed disabled:text-subtle"
                       >
                         {p}
                       </button>
@@ -99,7 +99,7 @@ export default function ChatPage() {
                 </ul>
               </div>
             ) : (
-              <ul className="flex flex-1 flex-col gap-4 overflow-y-auto" aria-live="polite">
+              <ul className="flex max-h-[50dvh] flex-1 flex-col gap-4 overflow-y-auto" aria-live="polite">
                 {messages.data!.map((m) => (
                   <li
                     key={m.id}
@@ -108,8 +108,8 @@ export default function ChatPage() {
                     <div
                       className={
                         m.role === 'user'
-                          ? 'max-w-[85%] rounded-card bg-action px-4 py-3 text-body-1 text-white'
-                          : 'max-w-[85%] rounded-card bg-sunken px-4 py-3 text-body-1 text-body'
+                          ? 'max-w-[85%] whitespace-pre-wrap [overflow-wrap:anywhere] rounded-card bg-action px-4 py-3 text-body-1 text-white'
+                          : 'max-w-[85%] whitespace-pre-wrap [overflow-wrap:anywhere] rounded-card bg-sunken px-4 py-3 text-body-1 text-body'
                       }
                     >
                       <span className="sr-only">
@@ -124,11 +124,9 @@ export default function ChatPage() {
               </ul>
             )}
 
-            {(messages.data?.length ?? 0) > 0 && (
-              <div className="mt-4">
-                <AiDisclosure text={AI_DISCLOSURE} />
-              </div>
-            )}
+            <div className="mt-4">
+              <AiDisclosure text={AI_DISCLOSURE} />
+            </div>
 
             {send.isError && (
               <div role="alert" className="mt-3">
@@ -181,6 +179,9 @@ export default function ChatPage() {
         <div className="order-1 lg:order-2">
           {quota.isPending ? (
             <Skeleton className="h-32 rounded-card" />
+          ) : quota.error ? (
+            <ErrorState title="AI allowance unavailable" description={friendlyMessage(quota.error)}
+              onRetry={() => quota.refetch()} />
           ) : quota.data ? (
             <QuotaIndicator
               used={quota.data.used}

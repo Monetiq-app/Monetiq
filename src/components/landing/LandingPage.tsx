@@ -1,6 +1,7 @@
 
 'use client';
 
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import {
@@ -34,7 +35,7 @@ const features = [
     icon: Receipt,
     title: 'Smart receipt scanning',
     description:
-      'Capture receipts and record expenses without tedious manual entry.',
+      'Scan a receipt on your device, correct the details and choose what to save.',
   },
   {
     icon: Target,
@@ -46,7 +47,7 @@ const features = [
     icon: Sparkles,
     title: 'AI financial assistant',
     description:
-      'Ask questions about your finances and discover useful insights.',
+      'Ask about recent spending and budgets when an AI provider is available.',
   },
   {
     icon: ChartPie,
@@ -100,9 +101,9 @@ function Logo() {
   return (
     <Link
       href="/"
-      className="inline-flex items-center gap-2.5 text-2xl font-bold tracking-tight text-[#202923]"
+      className="inline-flex items-center gap-2.5 text-2xl font-bold tracking-tight text-heading"
     >
-      <span className="rounded-xl bg-[#285943] p-2.5 text-white">
+      <span className="rounded-xl bg-action p-2.5 text-white">
         <Wallet className="h-5 w-5" />
       </span>
       monetiq<span className="-ml-2 text-[#73977B]">.</span>
@@ -114,7 +115,7 @@ function Navbar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#E5E8DF] bg-[#FAF9F5]/95 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-hairline bg-page/95 backdrop-blur-xl">
       <nav
         aria-label="Main navigation"
         className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 lg:px-12"
@@ -126,7 +127,7 @@ function Navbar() {
             <a
               key={item.href}
               href={item.href}
-              className="text-sm font-medium text-[#59665C] transition-colors hover:text-[#285943]"
+              className="text-sm font-medium text-muted transition-colors hover:text-action"
             >
               {item.label}
             </a>
@@ -136,56 +137,46 @@ function Navbar() {
         <div className="hidden items-center gap-6 md:flex">
           <Link
             href="/login"
-            className="text-sm font-medium text-[#285943] hover:underline"
+            className="text-sm font-medium text-action hover:underline"
           >
             Sign in
           </Link>
-
-          <Link
-            href="/register"
-            className="rounded-xl bg-[#285943] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#193B2C]"
-          >
-            Get started
-          </Link>
         </div>
 
-        <button
-          type="button"
-          aria-label={open ? 'Close menu' : 'Open menu'}
-          aria-expanded={open}
-          aria-controls="mobile-navigation"
-          onClick={() => setOpen(!open)}
-          className="rounded-lg p-2 text-[#202923] md:hidden"
-        >
-          {open ? <X /> : <Menu />}
-        </button>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+
+          <button
+            type="button"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
+            aria-controls="mobile-navigation"
+            onClick={() => setOpen(!open)}
+            className="rounded-lg p-2 text-heading md:hidden"
+          >
+            {open ? <X /> : <Menu />}
+          </button>
+        </div>
       </nav>
 
       {open && (
         <div
           id="mobile-navigation"
-          className="flex flex-col gap-5 border-t border-[#E5E8DF] bg-[#FAF9F5] px-6 py-6 md:hidden"
+          className="flex flex-col gap-5 border-t border-hairline bg-page px-6 py-6 md:hidden"
         >
           {navigation.map((item) => (
             <a
               key={item.href}
               href={item.href}
               onClick={() => setOpen(false)}
-              className="text-sm text-[#285943]"
+              className="text-sm text-action"
             >
               {item.label}
             </a>
           ))}
 
-          <Link href="/login" className="text-sm text-[#285943]">
+          <Link href="/login" className="text-sm text-action">
             Sign in
-          </Link>
-
-          <Link
-            href="/register"
-            className="rounded-xl bg-[#285943] px-5 py-3 text-center text-white"
-          >
-            Get started
           </Link>
         </div>
       )}
@@ -214,16 +205,16 @@ function DashboardPreview() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="overflow-hidden rounded-[24px] border border-[#DCE3D9] bg-white shadow-[0_24px_70px_rgba(40,89,67,0.09)]">
+      <div className="overflow-hidden rounded-[24px] border border-hairline bg-surface shadow-[0_24px_70px_rgba(40,89,67,0.09)]">
 
-        <div className="flex items-center justify-between border-b border-[#E5E8DF] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-[#B65D49]" />
             <span className="h-2.5 w-2.5 rounded-full bg-[#C5A572]" />
             <span className="h-2.5 w-2.5 rounded-full bg-[#8EAD91]" />
           </div>
 
-          <span className="text-xs text-[#657168]">
+          <span className="text-xs text-muted">
             Monetiq — Overview
           </span>
 
@@ -232,8 +223,8 @@ function DashboardPreview() {
 
         <div className="flex">
 
-          <aside className="hidden w-44 shrink-0 border-r border-[#E5E8DF] bg-[#F5F7F2] p-4 md:block">
-            <p className="mb-8 text-lg font-bold text-[#285943]">
+          <aside className="hidden w-44 shrink-0 border-r border-hairline bg-page-alt p-4 md:block">
+            <p className="mb-8 text-lg font-bold text-action">
               monetiq.
             </p>
 
@@ -248,8 +239,8 @@ function DashboardPreview() {
                 key={item.label}
                 className={`mb-2 flex items-center gap-3 rounded-lg px-3 py-3 text-xs ${
                   index === 0
-                    ? 'bg-[#E0EBDB] font-medium text-[#285943]'
-                    : 'text-[#657168]'
+                    ? 'bg-action-soft font-medium text-action'
+                    : 'text-muted'
                 }`}
               >
                 <item.icon className="h-4 w-4" />
@@ -258,13 +249,13 @@ function DashboardPreview() {
             ))}
           </aside>
 
-          <div className="min-w-0 flex-1 bg-[#FAFBF8] p-4 text-left sm:p-7">
+          <div className="min-w-0 flex-1 bg-page p-4 text-left sm:p-7">
 
-            <h2 className="text-xl font-semibold text-[#202923]">
+            <h2 className="text-xl font-semibold text-heading">
               Your financial overview
             </h2>
 
-            <p className="mt-1 text-xs text-[#657168]">
+            <p className="mt-1 text-xs text-muted">
               A clearer picture of your money.
             </p>
 
@@ -274,8 +265,8 @@ function DashboardPreview() {
                   key={card.label}
                   className={`rounded-2xl border p-4 ${
                     card.featured
-                      ? 'border-[#285943] bg-[#285943] text-white'
-                      : 'border-[#E0E6DC] bg-white text-[#202923]'
+                      ? 'border-action bg-action text-white'
+                      : 'border-hairline bg-surface text-heading'
                   }`}
                 >
                   <p className="text-xs opacity-80">
@@ -291,12 +282,12 @@ function DashboardPreview() {
 
             <div className="mt-4 grid gap-4 sm:grid-cols-5">
 
-              <div className="rounded-2xl border border-[#E0E6DC] bg-white p-5 sm:col-span-3">
-                <p className="text-sm font-medium text-[#202923]">
+              <div className="rounded-2xl border border-hairline bg-surface p-5 sm:col-span-3">
+                <p className="text-sm font-medium text-heading">
                   Spending overview
                 </p>
 
-                <p className="mt-1 text-xs text-[#657168]">
+                <p className="mt-1 text-xs text-muted">
                   Monthly spending trends
                 </p>
 
@@ -312,14 +303,14 @@ function DashboardPreview() {
                       x2="320"
                       y1={y}
                       y2={y}
-                      stroke="#E5E8DF"
+                      stroke="rgb(var(--color-chart-grid))"
                       strokeDasharray="4 4"
                     />
                   ))}
 
                   <path
                     d="M0 120 C30 120 35 90 65 98 S110 115 140 75 S185 95 215 55 S260 70 290 32 S310 42 320 15 L320 145 H0Z"
-                    fill="#E4EDE1"
+                    fill="rgb(var(--color-action-soft))"
                   />
 
                   <path
@@ -331,7 +322,7 @@ function DashboardPreview() {
                   />
                 </svg>
 
-                <div className="mt-3 flex justify-between text-[10px] text-[#657168]">
+                <div className="mt-3 flex justify-between text-[10px] text-muted">
                   <span>Week 1</span>
                   <span>Week 2</span>
                   <span>Week 3</span>
@@ -339,8 +330,8 @@ function DashboardPreview() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#E0E6DC] bg-white p-5 sm:col-span-2">
-                <p className="text-sm font-medium text-[#202923]">
+              <div className="rounded-2xl border border-hairline bg-surface p-5 sm:col-span-2">
+                <p className="text-sm font-medium text-heading">
                   Spending breakdown
                 </p>
 
@@ -385,7 +376,7 @@ function DashboardPreview() {
                     textAnchor="middle"
                     fontSize="17"
                     fontWeight="600"
-                    fill="#202923"
+                    fill="rgb(var(--color-heading))"
                   >
                     ₹18,500
                   </text>
@@ -395,13 +386,13 @@ function DashboardPreview() {
                     y="89"
                     textAnchor="middle"
                     fontSize="10"
-                    fill="#657168"
+                    fill="rgb(var(--color-muted))"
                   >
                     Total spent
                   </text>
                 </svg>
 
-                <div className="flex flex-wrap justify-center gap-3 text-[10px] text-[#657168]">
+                <div className="flex flex-wrap justify-center gap-3 text-[10px] text-muted">
                   {[
                     ['#8EAD91', 'Essentials'],
                     ['#B65D49', 'Shopping'],
@@ -426,7 +417,7 @@ function DashboardPreview() {
         </div>
       </div>
 
-      <p className="mt-5 text-center text-xs text-[#657168]">
+      <p className="mt-5 text-center text-xs text-muted">
         Illustrative dashboard preview with sample financial data.
       </p>
     </div>
@@ -438,39 +429,31 @@ function Hero() {
     <section className="mx-auto max-w-7xl px-6 pb-20 pt-20 text-center sm:pt-28 lg:px-12">
 
       <Reveal>
-        <span className="inline-flex items-center gap-2 rounded-full bg-[#E8EFE4] px-4 py-2 text-xs font-medium text-[#285943]">
+        <span className="inline-flex items-center gap-2 rounded-full bg-action-soft px-4 py-2 text-xs font-medium text-action">
           <Sparkles className="h-3.5 w-3.5" />
           AI-powered personal finance
         </span>
 
-        <h1 className="mx-auto mt-7 max-w-5xl text-[44px] font-semibold leading-[1.1] tracking-[-0.045em] text-[#202923] sm:text-6xl lg:text-[76px]">
+        <h1 className="mx-auto mt-7 max-w-5xl text-[44px] font-semibold leading-[1.1] tracking-[-0.045em] text-heading sm:text-6xl lg:text-[76px]">
           Make money
           <br />
-          <span className="text-[#285943]">
+          <span className="text-action">
             make sense.
           </span>
         </h1>
 
-        <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-[#657168] sm:text-lg">
-          Understand your spending, plan your finances and
-          build better money habits. All in one place.
+        <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
+          Track expenses in rupees, scan receipts and plan monthly budgets. Explore a bank CSV separately from your everyday ledger.
         </p>
 
         <div className="mt-9 flex flex-wrap justify-center gap-4">
           <Link
             href="/register"
-            className="inline-flex items-center gap-3 rounded-xl bg-[#285943] px-7 py-4 text-sm font-medium text-white transition-colors hover:bg-[#193B2C]"
+            className="inline-flex items-center gap-3 rounded-xl bg-action px-7 py-4 text-sm font-medium text-white transition-colors hover:bg-action-hover"
           >
             Get started free
             <ArrowRight className="h-4 w-4" />
           </Link>
-
-          <a
-            href="#features"
-            className="rounded-xl border border-[#CDD8CC] px-7 py-4 text-sm font-medium text-[#285943] transition-colors hover:bg-[#E8EFE4]"
-          >
-            Explore features
-          </a>
         </div>
       </Reveal>
 
@@ -486,22 +469,22 @@ function Features() {
   return (
     <section
       id="features"
-      className="scroll-mt-24 border-y border-[#E5E8DF] bg-white py-20 sm:py-28"
+      className="scroll-mt-24 border-y border-hairline bg-surface py-20 sm:py-28"
     >
       <div className="mx-auto max-w-6xl px-6">
 
         <Reveal className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#528361]">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-action">
             Built around your needs
           </p>
 
-          <h2 className="mt-4 text-3xl font-semibold tracking-tight text-[#202923] sm:text-5xl">
+          <h2 className="mt-4 text-3xl font-semibold tracking-tight text-heading sm:text-5xl">
             Everything you need.
             <br />
             Nothing you don&apos;t.
           </h2>
 
-          <p className="mt-5 text-base leading-relaxed text-[#657168]">
+          <p className="mt-5 text-base leading-relaxed text-muted">
             Simple, connected tools to make everyday
             financial management easier.
           </p>
@@ -510,17 +493,17 @@ function Features() {
         <div className="mt-14 grid gap-x-12 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((feature, index) => (
             <Reveal key={feature.title} delay={(index % 3) * 0.06}>
-              <div className="border-t border-[#E0E6DC] pt-6">
+              <div className="border-t border-hairline pt-6">
 
-                <div className="inline-flex rounded-xl bg-[#E8EFE4] p-3 text-[#285943]">
+                <div className="inline-flex rounded-xl bg-action-soft p-3 text-action">
                   <feature.icon className="h-6 w-6" />
                 </div>
 
-                <h3 className="mt-5 text-lg font-semibold text-[#202923]">
+                <h3 className="mt-5 text-lg font-semibold text-heading">
                   {feature.title}
                 </h3>
 
-                <p className="mt-3 text-sm leading-relaxed text-[#657168]">
+                <p className="mt-3 text-sm leading-relaxed text-muted">
                   {feature.description}
                 </p>
 
@@ -561,15 +544,15 @@ function HowItWorks() {
       className="mx-auto max-w-6xl scroll-mt-24 px-6 py-20 sm:py-28"
     >
       <Reveal className="text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#528361]">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-action">
           Getting started
         </p>
 
-        <h2 className="mt-4 text-3xl font-semibold tracking-tight text-[#202923] sm:text-5xl">
+        <h2 className="mt-4 text-3xl font-semibold tracking-tight text-heading sm:text-5xl">
           Three simple steps.
         </h2>
 
-        <p className="mt-5 text-[#657168]">
+        <p className="mt-5 text-muted">
           Less complexity. More financial clarity.
         </p>
       </Reveal>
@@ -577,17 +560,17 @@ function HowItWorks() {
       <div className="mt-14 grid gap-10 md:grid-cols-3">
         {steps.map((step) => (
           <Reveal key={step.number}>
-            <div className="border-t border-[#CDD8CC] pt-7">
+            <div className="border-t border-hairline pt-7">
 
-              <span className="text-4xl font-medium tracking-tight text-[#73977B]">
+              <span className="text-4xl font-medium tracking-tight text-action">
                 {step.number}
               </span>
 
-              <h3 className="mt-5 text-xl font-semibold text-[#202923]">
+              <h3 className="mt-5 text-xl font-semibold text-heading">
                 {step.title}
               </h3>
 
-              <p className="mt-3 text-sm leading-relaxed text-[#657168]">
+              <p className="mt-3 text-sm leading-relaxed text-muted">
                 {step.description}
               </p>
 
@@ -603,16 +586,16 @@ function About() {
   return (
     <section
       id="about"
-      className="scroll-mt-24 border-y border-[#DCE5D8] bg-[#EDF2E8] py-20"
+      className="scroll-mt-24 border-y border-hairline bg-page-alt py-20"
     >
       <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 md:grid-cols-2">
 
         <Reveal>
-          <div className="inline-flex rounded-xl bg-[#DCE8D7] p-4 text-[#285943]">
+          <div className="inline-flex rounded-xl bg-action-soft p-4 text-action">
             <TrendingUp className="h-7 w-7" />
           </div>
 
-          <h2 className="mt-6 text-3xl font-semibold leading-tight tracking-tight text-[#202923] sm:text-4xl">
+          <h2 className="mt-6 text-3xl font-semibold leading-tight tracking-tight text-heading sm:text-4xl">
             Built for everyday
             <br />
             financial living.
@@ -620,14 +603,14 @@ function About() {
         </Reveal>
 
         <Reveal>
-          <p className="text-base leading-relaxed text-[#526357]">
+          <p className="text-base leading-relaxed text-muted">
             Monetiq is an AI-powered personal finance platform
             designed for India. It brings expense management,
             budgeting, financial analytics and intelligent
             assistance into one accessible workspace.
           </p>
 
-          <p className="mt-5 text-base leading-relaxed text-[#526357]">
+          <p className="mt-5 text-base leading-relaxed text-muted">
             Our goal is simple: help people understand their
             money and develop more informed financial habits,
             without unnecessary complexity.
@@ -644,24 +627,20 @@ function FinalCTA() {
     <section className="mx-auto max-w-5xl px-6 py-20 text-center sm:py-28">
       <Reveal>
 
-        <h2 className="text-3xl font-semibold tracking-tight text-[#202923] sm:text-5xl">
+        <h2 className="text-3xl font-semibold tracking-tight text-heading sm:text-5xl">
           Your money.
           <br />
           Your next chapter.
         </h2>
 
-        <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-[#657168]">
+        <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-muted">
           Start building a clearer picture of your
           finances with Monetiq.
         </p>
 
-        <Link
-          href="/register"
-          className="mt-8 inline-flex items-center gap-3 rounded-xl bg-[#285943] px-8 py-4 text-sm font-medium text-white transition-colors hover:bg-[#193B2C]"
-        >
-          Get started free
-          <ArrowRight className="h-4 w-4" />
-        </Link>
+        <a href="#main" className="mt-8 inline-flex text-sm font-medium text-action hover:underline">
+          Back to top
+        </a>
 
       </Reveal>
     </section>
@@ -671,18 +650,8 @@ function FinalCTA() {
 function Footer() {
   const groups = [
     {
-      title: 'Product',
-      links: [
-        { label: 'Features', href: '#features' },
-        { label: 'How it works', href: '#how-it-works' },
-        { label: 'About Monetiq', href: '#about' },
-      ],
-    },
-    {
       title: 'Account',
       links: [
-        { label: 'Sign in', href: '/login' },
-        { label: 'Create account', href: '/register' },
         { label: 'Reset password', href: '/forgot-password' },
       ],
     },
@@ -696,20 +665,20 @@ function Footer() {
   ];
 
   return (
-    <footer className="border-t border-[#DCE3D9] bg-[#EDF1E9]">
+    <footer className="border-t border-hairline bg-page-alt">
       <div className="mx-auto max-w-7xl px-6 pb-7 pt-14 lg:px-12">
 
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
 
           <div className="lg:col-span-2">
-            <Logo />
+            <span className="text-xl font-semibold text-heading">monetiq.</span>
 
-            <p className="mt-5 max-w-xs text-sm leading-relaxed text-[#657168]">
+            <p className="mt-5 max-w-xs text-sm leading-relaxed text-muted">
               Better money habits.
               Better financial decisions.
             </p>
 
-            <p className="mt-3 text-xs text-[#657168]">
+            <p className="mt-3 text-xs text-muted">
               AI-powered personal finance for India.
             </p>
           </div>
@@ -717,7 +686,7 @@ function Footer() {
           {groups.map((group) => (
             <div key={group.title}>
 
-              <h3 className="text-sm font-semibold text-[#202923]">
+              <h3 className="text-sm font-semibold text-heading">
                 {group.title}
               </h3>
 
@@ -726,7 +695,7 @@ function Footer() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="text-sm text-[#657168] transition-colors hover:text-[#285943] hover:underline"
+                    className="text-sm text-muted transition-colors hover:text-action hover:underline"
                   >
                     {link.label}
                   </Link>
@@ -738,9 +707,9 @@ function Footer() {
 
         </div>
 
-        <div className="mt-12 border-t border-[#D5DED1] pt-6">
+        <div className="mt-12 border-t border-hairline pt-6">
 
-          <div className="flex flex-wrap justify-between gap-3 text-xs text-[#657168]">
+          <div className="flex flex-wrap justify-between gap-3 text-xs text-muted">
             <p>
               © {new Date().getFullYear()} Monetiq.
               All rights reserved.
@@ -749,7 +718,7 @@ function Footer() {
             <p>Designed for better financial living.</p>
           </div>
 
-          <p className="mt-5 max-w-3xl text-[11px] leading-relaxed text-[#657168]">
+          <p className="mt-5 max-w-3xl text-[11px] leading-relaxed text-muted">
             Monetiq provides financial information and
             AI-generated insights for informational purposes,
             not professional financial advice.
@@ -765,8 +734,7 @@ export default function LandingPage() {
   return (
     <MotionConfig reducedMotion="user">
       <div
-        className="min-h-screen bg-[#FAF9F5] text-[#202923]"
-        style={{ colorScheme: 'light' }}
+        className="min-h-screen bg-page text-heading"
       >
         <Navbar />
 

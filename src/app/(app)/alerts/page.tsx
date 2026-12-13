@@ -93,7 +93,7 @@ export default function AlertsPage() {
         <InfoBanner tone="info" title="Alerts appear here, not on your phone yet" testId="alerts-engine-gap">
           Monetiq raises alerts against the thresholds you set below and shows them on
           this screen. Push notifications outside the app are not connected yet, so check
-          back here or watch the badge in the header.
+          back here or watch the badge on Alerts.
         </InfoBanner>
       </div>
 

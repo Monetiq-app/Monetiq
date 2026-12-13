@@ -1,7 +1,5 @@
 'use client';
 
-import { LogOut } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { PageHeader } from '@/components/shell/AppShell';
@@ -9,8 +7,7 @@ import { useWriteDisabledReason } from '@/components/shell/BlockedBanner';
 import { IncomeSources } from '@/components/profile/IncomeSources';
 import { ErrorState, InfoBanner } from '@/components/ui/data';
 import { Button, Card, CardHeader, Input, Skeleton, Textarea } from '@/components/ui/primitives';
-import { ConfirmDialog, useToast } from '@/components/ui/overlay';
-import { createClient } from '@/lib/supabase/client';
+import { useToast } from '@/components/ui/overlay';
 import { friendlyMessage } from '@/lib/api/errors';
 import { profileUpdateSchema } from '@/lib/validation/schemas';
 import { useProfile, useUpdateProfile } from '@/lib/queries/hooks';
@@ -19,7 +16,6 @@ export default function SettingsPage() {
   const profile = useProfile();
   const update = useUpdateProfile();
   const writeDisabled = useWriteDisabledReason();
-  const router = useRouter();
   const { toast } = useToast();
 
   const [form, setForm] = useState({
@@ -29,7 +25,6 @@ export default function SettingsPage() {
     financial_goals: '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     if (profile.data) {
@@ -55,13 +50,6 @@ export default function SettingsPage() {
     }
     setErrors({});
     update.mutate(parsed.data, { onSuccess: () => toast('Profile updated.') });
-  }
-
-  async function signOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push('/login');
-    router.refresh();
   }
 
   if (profile.error) {
@@ -135,23 +123,7 @@ export default function SettingsPage() {
         </Card>
 
         <IncomeSources />
-
-        <Card>
-          <CardHeader title="Session" />
-          <Button variant="outline" icon={LogOut} onClick={() => setSigningOut(true)}>
-            Sign out
-          </Button>
-        </Card>
       </div>
-
-      <ConfirmDialog
-        open={signingOut}
-        onClose={() => setSigningOut(false)}
-        title="Sign out?"
-        confirmLabel="Sign out"
-        description="You will need to sign in again to reach your data."
-        onConfirm={signOut}
-      />
     </>
   );
 }

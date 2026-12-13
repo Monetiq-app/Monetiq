@@ -51,11 +51,12 @@ export const USER_NAV: NavGroup[] = [
     items: [
       { label: 'Bank statements', href: '/statements', icon: FileText },
       { label: 'Debt', href: '/debt', icon: Landmark },
+      { label: 'Budget planner', href: '/budget', icon: Target },
       {
-        label: 'Budgets & analytics',
+        label: 'Analytics',
         href: '/analytics',
-        icon: Target,
-        matches: ['/analytics', '/budget', '/health-score', '/categories'],
+        icon: Activity,
+        matches: ['/analytics', '/categories'],
       },
     ],
   },
@@ -161,4 +162,16 @@ export function isActive(pathname: string, item: NavItem): boolean {
   return candidates.some((c) =>
     c === '/admin' || c === '/dashboard' ? pathname === c : pathname.startsWith(c),
   );
+}
+
+/** Keep destinations already visible in the bottom bar out of More. */
+export function overflowGroups(admin: boolean): NavGroup[] {
+  const tabs = admin ? ADMIN_TABS : USER_TABS;
+  return (admin ? ADMIN_NAV : USER_NAV).map((group) => {
+    const items = group.items.filter((item) => !tabs.some((tab) => tab.href === item.href));
+    if (!admin && group.section === 'Plan') {
+      items.push({ label: 'Financial health score', href: '/health-score', icon: Activity });
+    }
+    return { ...group, items };
+  }).filter((group) => group.items.length > 0);
 }

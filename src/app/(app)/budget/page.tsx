@@ -109,11 +109,6 @@ export default function BudgetPage() {
           testId="budget-empty"
           title="No budgets yet"
           description="Pick the categories that tend to run away with the month and give each one a cap."
-          actions={
-            <Button icon={PlusCircle} onClick={() => setEditing(true)} disabled={!!writeDisabled}>
-              Set a budget
-            </Button>
-          }
         />
       ) : (
         <Card>

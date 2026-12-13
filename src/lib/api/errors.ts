@@ -283,14 +283,9 @@ export function isNetworkFailure(err: unknown): boolean {
   );
 }
 
-/**
- * Anything unrecognised becomes `internal_error`, and the real thing is logged
- * rather than shown. Client-side this is a console entry the user never reads;
- * server-side it lands in the platform log.
- */
-export function logInternal(source: string, detail: unknown): void {
-  // eslint-disable-next-line no-console
-  console.error(`[monetiq:${source}]`, detail);
+/** Keep provider payloads and personal data out of browser logs. */
+export function logInternal(source: string, _detail: unknown): void {
+  console.error(`[monetiq:${source}] request failed`);
 }
 
 /**

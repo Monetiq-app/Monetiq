@@ -41,15 +41,14 @@ export function calculateEmi(
   annualRatePct: number,
   tenureMonths: number,
 ): number {
-  if (principal <= 0) throw new RangeError('Principal must be greater than zero.');
-  if (tenureMonths <= 0) throw new RangeError('Tenure must be at least one month.');
-  if (annualRatePct < 0) throw new RangeError('Interest rate cannot be negative.');
+  if (!Number.isFinite(principal) || principal <= 0) throw new RangeError('Principal must be greater than zero.');
+  if (!Number.isInteger(tenureMonths) || tenureMonths <= 0) throw new RangeError('Tenure must be at least one month.');
+  if (!Number.isFinite(annualRatePct) || annualRatePct < 0) throw new RangeError('Interest rate cannot be negative.');
 
   if (annualRatePct === 0) return round2(principal / tenureMonths);
 
   const r = annualRatePct / 12 / 100;
-  const growth = Math.pow(1 + r, tenureMonths);
-  return round2((principal * r * growth) / (growth - 1));
+  return round2((principal * r) / -Math.expm1(-tenureMonths * Math.log1p(r)));
 }
 
 /** Total interest paid across the full tenure. */
@@ -59,7 +58,7 @@ export function totalInterest(
   tenureMonths: number,
 ): number {
   const emi = calculateEmi(principal, annualRatePct, tenureMonths);
-  return round2(emi * tenureMonths - principal);
+  return annualRatePct === 0 ? 0 : Math.max(0, round2(emi * tenureMonths - principal));
 }
 
 export type AmortisationRow = {
@@ -325,13 +324,15 @@ export function formatMonthShort(key: string): string {
  * expense, or months where you spent nothing vanish from the chart entirely.
  */
 export function monthsBetween(from: string, to: string): string[] {
+  // Bound the input rather than silently cutting off long, valid reports.
+  const monthKey = /^\d{4}-(0[1-9]|1[0-2])$/;
+  if (!monthKey.test(from) || !monthKey.test(to) || from > to) return [];
   const [fy, fm] = from.split('-').map(Number);
   const [ty, tm] = to.split('-').map(Number);
   const out: string[] = [];
   let y = fy;
   let m = fm;
-  // Guard against an inverted or absurd range producing an unbounded loop.
-  for (let i = 0; i < 600 && (y < ty || (y === ty && m <= tm)); i++) {
+  while (y < ty || (y === ty && m <= tm)) {
     out.push(`${y}-${String(m).padStart(2, '0')}`);
     m += 1;
     if (m > 12) {

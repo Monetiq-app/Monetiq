@@ -95,11 +95,6 @@ export default function HelpDeskPage() {
           testId="tickets-empty"
           title="No tickets yet"
           description="If something is not working or you have a question, raise a ticket and we will pick it up."
-          actions={
-            <Button icon={PlusCircle} onClick={() => setOpen(true)} disabled={!!writeDisabled}>
-              New ticket
-            </Button>
-          }
         />
       ) : (
         <ul className="flex flex-col gap-2">
@@ -107,7 +102,7 @@ export default function HelpDeskPage() {
             <li key={t.id}>
               <Link
                 href={`/help-desk/${t.id}`}
-                className="flex items-center gap-3 rounded-card border border-hairline bg-surface p-4 shadow-sm hover:bg-cream-200"
+                className="flex items-center gap-3 rounded-card border border-hairline bg-surface p-4 shadow-sm hover:bg-sunken"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-body-1 text-body">{t.subject}</span>

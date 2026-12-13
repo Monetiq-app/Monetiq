@@ -1,6 +1,8 @@
 'use client';
 
-import { X } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { AnimatedSurface } from './AnimatedSurface';
+import { CheckCircle2, X } from 'lucide-react';
 import {
   createContext,
   useCallback,
@@ -106,60 +108,62 @@ export function Modal({
     };
   }, [open]);
 
-  if (!open) return null;
-
   const sizes = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl' };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
-      <div
-        aria-hidden
-        onClick={onClose}
-        className="absolute inset-0 bg-[rgba(11,16,51,.5)]"
-      />
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={description ? descId : undefined}
-        tabIndex={-1}
-        className={cn(
-          'relative z-10 w-full bg-surface shadow-xl',
-          // Bottom sheet on mobile, centred panel from sm up.
-          'rounded-t-panel sm:rounded-panel',
-          'max-h-[90vh] overflow-y-auto',
-          sizes[size],
-        )}
-      >
-        <div className="flex items-start justify-between gap-4 border-b border-hairline p-5">
-          <div className="min-w-0">
-            <h2 id={titleId} className="text-h3 font-semibold text-heading">
-              {title}
-            </h2>
-            {description && (
-              <p id={descId} className="mt-1 text-body-2 text-muted">
-                {description}
-              </p>
+    <AnimatePresence>
+      {open && (
+        <AnimatedSurface offset={0} className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+          <div
+            aria-hidden
+            onClick={onClose}
+            className="absolute inset-0 bg-black/50"
+          />
+          <div
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            aria-describedby={description ? descId : undefined}
+            tabIndex={-1}
+            className={cn(
+              'surface-enter relative z-10 w-full bg-surface shadow-xl',
+              // Bottom sheet on mobile, centred panel from sm up.
+              'rounded-t-panel sm:rounded-panel',
+              'max-h-[90dvh] overflow-y-auto overscroll-contain',
+              sizes[size],
+            )}
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-hairline p-5">
+              <div className="min-w-0">
+                <h2 id={titleId} className="text-h3 font-semibold text-heading">
+                  {title}
+                </h2>
+                {description && (
+                  <p id={descId} className="mt-1 text-body-2 text-muted">
+                    {description}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close dialog"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-secondary hover:bg-sunken"
+              >
+                <X aria-hidden strokeWidth={1.75} className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="p-5">{children}</div>
+            {footer && (
+              <div className="flex flex-wrap justify-end gap-2 border-t border-hairline p-5">
+                {footer}
+              </div>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close dialog"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-secondary hover:bg-cream-200"
-          >
-            <X aria-hidden strokeWidth={1.75} className="h-5 w-5" />
-          </button>
-        </div>
-        <div className="p-5">{children}</div>
-        {footer && (
-          <div className="flex flex-wrap justify-end gap-2 border-t border-hairline p-5">
-            {footer}
-          </div>
-        )}
-      </div>
-    </div>
+        </AnimatedSurface>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -244,20 +248,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         role="status"
         aria-live="polite"
         aria-atomic="false"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4 sm:bottom-auto sm:right-0 sm:top-0 sm:items-end"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[60] flex flex-col items-center gap-2 p-4 sm:items-end lg:bottom-0"
       >
         {toasts.map((t) => (
           <div
             key={t.id}
             data-testid="toast"
             className={cn(
-              'pointer-events-auto w-full max-w-sm rounded-card border px-4 py-3 text-body-1 shadow-md',
+              'surface-enter flex w-full max-w-sm items-center gap-2 rounded-card border px-4 py-3 text-body-1 shadow-md',
               t.tone === 'success' && 'border-success-tint bg-success-soft text-success-text',
               t.tone === 'error' && 'border-error-tint bg-error-soft text-error-text',
               t.tone === 'info' && 'border-hairline bg-surface text-body',
             )}
           >
-            {t.message}
+            {t.tone === 'success' && <CheckCircle2 aria-hidden className="h-4 w-4 shrink-0" />}
+            <span>{t.message}</span>
           </div>
         ))}
       </div>
@@ -300,7 +305,7 @@ export function Tabs({
               'whitespace-nowrap rounded-control px-3 py-2 text-body-2 font-medium transition-colors duration-control ease-standard',
               selected
                 ? 'bg-action text-white'
-                : 'bg-transparent text-secondary hover:bg-cream-200',
+                : 'bg-transparent text-secondary hover:bg-sunken',
             )}
           >
             {t.label}

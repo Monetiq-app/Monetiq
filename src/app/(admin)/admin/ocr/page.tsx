@@ -9,8 +9,7 @@ import {
 } from '@/components/ui/charts';
 import { Badge, Card, CardHeader, Skeleton } from '@/components/ui/primitives';
 import {
-  TrendRangeCustomFields,
-  TrendRangeTabs,
+  TrendRangeFilter,
   useTrendRange,
 } from '@/components/ui/trend-range';
 import { friendlyMessage } from '@/lib/api/errors';
@@ -98,9 +97,8 @@ export default function AdminOcrPage() {
           <Card className="mt-6">
             <CardHeader
               title="Scanning trends"
-              action={<TrendRangeTabs window={trend} />}
+              action={<TrendRangeFilter window={trend} />}
             />
-            <TrendRangeCustomFields window={trend} />
 
             {ocrTrend.error ? (
               <ErrorState

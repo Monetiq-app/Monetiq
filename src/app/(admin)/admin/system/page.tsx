@@ -10,8 +10,7 @@ import {
 } from '@/components/ui/charts';
 import { Badge, Card, CardHeader, Skeleton } from '@/components/ui/primitives';
 import {
-  TrendRangeCustomFields,
-  TrendRangeTabs,
+  TrendRangeFilter,
   useTrendRange,
 } from '@/components/ui/trend-range';
 import { friendlyMessage } from '@/lib/api/errors';
@@ -61,9 +60,8 @@ export default function AdminSystemPage() {
         <CardHeader
           title="Platform operations"
           description="Measured from every AI and OCR operation the platform ran."
-          action={<TrendRangeTabs window={trend} />}
+          action={<TrendRangeFilter window={trend} />}
         />
-        <TrendRangeCustomFields window={trend} />
 
         {/*
           These three are charted because ai_usage_log and ocr_scan_log record

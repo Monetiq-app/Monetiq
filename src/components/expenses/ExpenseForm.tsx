@@ -68,7 +68,7 @@ export function ExpenseForm({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (disabled) return;
+    if (disabled || submitting) return;
 
     // An empty amount field must read as "missing", not as NaN.
     const amountNumber = values.amount.trim() === '' ? NaN : Number(values.amount);

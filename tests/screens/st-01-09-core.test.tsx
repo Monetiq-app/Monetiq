@@ -3,14 +3,27 @@
  */
 import { screen, waitFor, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { renderScreen, routerMock } from './harness';
+import { AppShell } from '@/components/shell/AppShell';
+import { extractReceiptText } from '@/lib/ocr/engine';
+import { navState, renderScreen, routerMock } from './harness';
 
 import DashboardPage from '@/app/(app)/dashboard/page';
 import LedgerPage from '@/app/(app)/ledger/page';
 import NewExpensePage from '@/app/(app)/expenses/new/page';
 import ScanPage from '@/app/(app)/expenses/scan/page';
+
+vi.mock('@/lib/ocr/engine', () => ({ extractReceiptText: vi.fn() }));
+
+it('shows one expense search and one set of actions on an empty ledger', async () => {
+  navState.pathname = '/ledger';
+  renderScreen(<AppShell><LedgerPage /></AppShell>, { scenario: 'empty' });
+  expect(await screen.findByTestId('ledger-empty')).toBeInTheDocument();
+  expect(screen.getByLabelText(/search/i)).toHaveAccessibleName('Search by merchant');
+  expect(screen.getByRole('link', { name: 'Add expense' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Scan receipt' })).toBeInTheDocument();
+});
 
 /* ---------------------------------------------------------------- ST-01/02 */
 
@@ -85,7 +98,9 @@ describe('ST-04 Ledger, combined filters', () => {
     );
 
     // Narrowing to August must leave exactly one.
-    await user.type(screen.getByLabelText('From'), '2026-08-01');
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    await user.type(screen.getByLabelText('From date'), '2026-08-01');
+    await user.click(screen.getByRole('button', { name: /apply filters/i }));
     await waitFor(() =>
       expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2),
     );
@@ -101,13 +116,14 @@ describe('ST-04 Ledger, combined filters', () => {
     renderScreen(<LedgerPage />);
     await waitForElementToBeRemoved(() => screen.queryByTestId('table-skeleton'));
 
-    await user.type(screen.getByLabelText('From'), '2026-08-20');
-    await user.type(screen.getByLabelText('To'), '2026-08-01');
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    await user.type(screen.getByLabelText('From date'), '2026-08-20');
+    await user.type(screen.getByLabelText('To date'), '2026-08-01');
 
-    const to = screen.getByLabelText('To');
+    const to = screen.getByLabelText('To date');
     await waitFor(() => expect(to).toHaveAttribute('aria-invalid', 'true'));
     expect(
-      screen.getByText('The end date must not be before the start date.'),
+      screen.getByText('End date must not be before start date.'),
     ).toBeInTheDocument();
   });
 });
@@ -202,22 +218,22 @@ function receipt(name = 'receipt.jpg') {
   return new File([new Uint8Array(2048)], name, { type: 'image/jpeg' });
 }
 
-describe('ST-08 OCR, stub response with null fields', () => {
-  it('opens an empty review form and says extraction is not available yet', async () => {
+describe('ST-08 OCR, unrecognized receipt', () => {
+  it('opens an empty review form when no expense details can be identified', async () => {
+    vi.mocked(extractReceiptText).mockResolvedValueOnce({ text: 'RECEIPT', confidence: 0.82 });
     const user = userEvent.setup();
     renderScreen(<ScanPage />);
 
     await user.upload(screen.getByLabelText(/receipt/i), receipt());
 
-    expect(await screen.findByTestId('ocr-stub-notice')).toBeInTheDocument();
+    expect(await screen.findByText(/No expense details could be identified/i)).toBeInTheDocument();
 
     // Nothing is invented: every extracted field comes back blank.
     expect(await screen.findByLabelText(/Merchant/i)).toHaveValue('');
     expect(screen.getByLabelText(/Amount/i)).toHaveValue(null);
     expect(screen.getByLabelText(/Date/i)).toHaveValue('');
 
-    // And no confidence score or "detected" claim is shown for a stub.
-    expect(screen.queryByText(/confidence/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/recognition confidence: 82%/i)).toBeInTheDocument();
     expect(screen.queryByText(/we detected|we found/i)).not.toBeInTheDocument();
   });
 });
@@ -225,7 +241,8 @@ describe('ST-08 OCR, stub response with null fields', () => {
 describe('ST-09 OCR, failure response', () => {
   it('offers both retry and add-manually paths', async () => {
     const user = userEvent.setup();
-    renderScreen(<ScanPage />, { failWith: 'internal_error' });
+    vi.mocked(extractReceiptText).mockRejectedValueOnce(new Error('Unreadable image'));
+    renderScreen(<ScanPage />);
 
     await user.upload(screen.getByLabelText(/receipt/i), receipt());
 

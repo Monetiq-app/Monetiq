@@ -32,7 +32,7 @@ export function isPublicRoute(pathname: string): boolean {
 }
 
 export function isAuthRoute(pathname: string): boolean {
-  return ['/login', '/register', '/forgot-password', '/reset-password'].some(
+  return ['/login', '/register', '/forgot-password'].some(
     (r) => pathname === r || pathname.startsWith(`${r}/`),
   );
 }

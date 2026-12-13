@@ -1,100 +1,151 @@
 'use client';
 
 import { PlusCircle, RotateCcw, ScanLine } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-
+import { useEffect, useRef, useState } from 'react';
+import { ReceiptCamera } from '@/components/expenses/ReceiptCamera';
+import { extractReceiptText } from '@/lib/ocr/engine';
+import { parseReceipt } from '@/lib/ocr/parser';
 import { PageHeader } from '@/components/shell/AppShell';
 import { useWriteDisabledReason } from '@/components/shell/BlockedBanner';
 import { ExpenseForm } from '@/components/expenses/ExpenseForm';
 import { ErrorState, InfoBanner } from '@/components/ui/data';
-import { Button, Card } from '@/components/ui/primitives';
+import { Button, ButtonLink, Card } from '@/components/ui/primitives';
 import { FileUpload } from '@/components/ui/upload';
 import { useToast } from '@/components/ui/overlay';
 import { friendlyMessage } from '@/lib/api/errors';
 import type { OcrExtraction } from '@/lib/api';
-import { useCreateExpense, useProcessReceipt } from '@/lib/queries/hooks';
-
+import { useCreateExpense } from '@/lib/queries/hooks';
 type Step = 'upload' | 'processing' | 'review' | 'failed';
 
-/**
- * OCR scanner.
- *
- * The important behaviour: Phase 1's OCR is a stub with no provider
- * credential. It returns null fields with `requires_manual_review: true`. This
- * screen therefore shows an EMPTY review form and says plainly that nothing
- * was extracted. It must never present invented values as if they were read
- * off the receipt.
- */
+/** On-device recognition always goes through manual review before saving. */
 export default function ScanReceiptPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const process = useProcessReceipt();
   const create = useCreateExpense();
   const writeDisabled = useWriteDisabledReason();
 
+  const scan = useRef<AbortController | null>(null);
+  useEffect(() => () => scan.current?.abort(), []);
   const [step, setStep] = useState<Step>('upload');
   const [progress, setProgress] = useState(0);
   const [extraction, setExtraction] = useState<OcrExtraction | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [ocrError, setOcrError] = useState<string | null>(null);
 
-  function handleFile(file: File) {
+
+  async function handleFile(file: File) {
+    if (writeDisabled) return;
+
+    setOcrError(null);
+    setNotice(null);
+    setExtraction(null);
+
+    const supportedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+    ];
+
+    if (!supportedTypes.includes(file.type)) {
+      setOcrError(
+        'Please use a JPG, PNG or WEBP image. PDF and HEIC scanning are not supported yet.',
+      );
+      setStep('failed');
+      return;
+    }
+
+    if (scan.current) return;
+    const controller = new AbortController();
+    scan.current = controller;
     setStep('processing');
-    setProgress(10);
+    setProgress(5);
 
-    // Visible progress while the request is in flight. Cosmetic, and stops at
-    // 90 so it never claims completion the response has not confirmed.
-    const timer = window.setInterval(() => {
-      setProgress((p) => (p >= 90 ? 90 : p + 15));
-    }, 180);
+    try {
+      const result = await extractReceiptText(
+        file,
+        setProgress,
+        controller.signal,
+      );
 
-    process.mutate(file, {
-      onSuccess: (res) => {
-        window.clearInterval(timer);
-        setProgress(100);
-        setExtraction(res.data);
-        setNotice(res.notice ?? null);
-        setStep('review');
-      },
-      onError: () => {
-        window.clearInterval(timer);
-        setStep('failed');
-      },
-    });
+      if (controller.signal.aborted) return;
+      const parsed = parseReceipt(
+        result.text,
+        result.confidence,
+      );
+
+      setExtraction(parsed);
+
+      setNotice(
+        'Receipt scanned on your device. Please verify the extracted details before saving.',
+      );
+
+      setProgress(100);
+      setStep('review');
+    } catch {
+      if (controller.signal.aborted) return;
+      setOcrError('No readable receipt details were returned.');
+      setStep('failed');
+    } finally {
+      if (scan.current === controller) scan.current = null;
+    }
   }
 
   function reset() {
+    scan.current?.abort();
+    scan.current = null;
     setStep('upload');
     setProgress(0);
     setExtraction(null);
     setNotice(null);
-    process.reset();
+    setOcrError(null);
   }
+
 
   return (
     <>
       <PageHeader
         title="Scan a receipt"
-        description="Upload a photo or PDF. You confirm every field before anything is saved."
+        description="Take a photo or upload a receipt. Review the extracted details before saving."
       />
 
       {step === 'upload' && (
-        <Card className="max-w-xl">
+        <Card className="mx-auto w-full max-w-2xl">
           <InfoBanner tone="info" testId="ocr-privacy-notice">
-            The file is deleted as soon as it has been read. Monetiq keeps only the details
-            you confirm below — there is no copy of the original receipt.
+            Your receipt is processed directly on your device.
+            The original image is not uploaded to our servers.
           </InfoBanner>
-          <div className="mt-4">
+
+          <div className="mt-4 space-y-4">
+            <ReceiptCamera
+              onCapture={handleFile}
+              disabled={!!writeDisabled}
+            />
+
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-hairline" />
+
+              <span className="text-sm text-muted">
+                or upload a receipt
+              </span>
+
+              <div className="h-px flex-1 bg-hairline" />
+            </div>
+
             <FileUpload
-              label="Receipt image or PDF"
-              accept={['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf']}
-              acceptLabel="JPG, PNG, WEBP, HEIC or PDF"
+              label="Receipt image"
+              accept={[
+                'image/jpeg',
+                'image/png',
+                'image/webp',
+              ]}
+              acceptLabel="JPG, PNG or WEBP"
               maxBytes={10 * 1024 * 1024}
               onFile={handleFile}
               disabled={!!writeDisabled}
             />
           </div>
+
           {writeDisabled && (
             <div className="mt-3">
               <InfoBanner tone="warning">{writeDisabled}</InfoBanner>
@@ -104,58 +155,62 @@ export default function ScanReceiptPage() {
       )}
 
       {step === 'processing' && (
-        <Card className="max-w-xl">
-          <FileUpload
-            label="Receipt image or PDF"
-            accept={['image/jpeg', 'application/pdf']}
-            acceptLabel="JPG, PNG, WEBP, HEIC or PDF"
-            maxBytes={10 * 1024 * 1024}
-            onFile={() => {}}
-            busy
-            progress={progress}
-          />
+        <Card className="mx-auto w-full max-w-2xl">
+          <p role="status" className="text-body">Reading receipt on this device… {progress}%</p>
+          <progress aria-label="Scanning progress" max={100} value={progress} className="my-4 w-full accent-action" />
+          <Button variant="outline" onClick={reset}>Cancel scan</Button>
         </Card>
       )}
 
       {step === 'failed' && (
-        <div className="max-w-xl">
+        <Card className="mx-auto w-full max-w-2xl">
           <ErrorState
             testId="ocr-failed"
             title="That receipt could not be read"
             description={
-              friendlyMessage(process.error) +
-              ' A clearer photo often helps — or enter the details by hand.'
+              (ocrError ?? 'Unable to read this receipt.') +
+              ' Try a clearer photo or enter the details manually.'
             }
           />
           <div className="mt-4 flex flex-wrap gap-2">
             <Button icon={RotateCcw} onClick={reset}>
               Try another photo
             </Button>
-            <Link href="/expenses/new">
-              <Button variant="outline" icon={PlusCircle}>
-                Add manually instead
-              </Button>
-            </Link>
+            <ButtonLink href="/expenses/new" variant="outline" icon={PlusCircle}>Add manually instead</ButtonLink>
           </div>
-        </div>
+        </Card>
       )}
 
       {step === 'review' && extraction && (
-        <Card className="max-w-xl">
+        <Card className="mx-auto w-full max-w-2xl">
           <h2 className="text-h4 font-medium text-heading">Review and save</h2>
 
-          {/*
-            The stub returns nothing. Say so, rather than rendering a form that
-            looks like it was filled in from the receipt.
-          */}
-          {extraction.requires_manual_review && (
-            <div className="mt-3" data-testid="ocr-stub-notice">
-              <InfoBanner tone="warning" title="Nothing was extracted automatically">
-                {notice ??
-                  'No OCR provider is configured in this environment, so no values were read from the receipt. Enter the details below.'}
-              </InfoBanner>
-            </div>
-          )}
+      {extraction.requires_manual_review && (
+        <div className="mt-3">
+          <InfoBanner
+            tone="info"
+            title="Verify your receipt details"
+          >
+            {notice ??
+              'Please check the merchant, amount and date before saving.'}
+          </InfoBanner>
+
+          <p className="mt-2 text-sm text-muted">
+            OCR text recognition confidence:{' '}
+            {Math.round(extraction.confidence * 100)}%
+          </p>
+
+          {!extraction.merchant &&
+            extraction.amount === null &&
+            !extraction.expense_date && (
+              <p className="mt-2 text-sm text-error-text">
+                No expense details could be identified.
+                Please enter them manually.
+              </p>
+            )}
+        </div>
+      )}
+
 
           <div className="mt-4">
             <ExpenseForm
@@ -189,6 +244,7 @@ export default function ScanReceiptPage() {
           <button
             type="button"
             onClick={reset}
+            disabled={create.isPending}
             className="mt-4 inline-flex items-center gap-1.5 text-body-2 text-action hover:underline"
           >
             <ScanLine aria-hidden strokeWidth={1.75} className="h-4 w-4" />

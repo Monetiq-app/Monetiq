@@ -12,8 +12,7 @@ import {
 } from '@/components/ui/charts';
 import { Badge, Button, Card, CardHeader, Skeleton } from '@/components/ui/primitives';
 import {
-  TrendRangeCustomFields,
-  TrendRangeTabs,
+  TrendRangeFilter,
   useTrendRange,
 } from '@/components/ui/trend-range';
 import { friendlyMessage } from '@/lib/api/errors';
@@ -140,9 +139,8 @@ export default function AdminDashboardPage() {
         <CardHeader
           title="Platform trends"
           description="Derived from sign-ups and recorded activity."
-          action={<TrendRangeTabs window={trend} />}
+          action={<TrendRangeFilter window={trend} />}
         />
-        <TrendRangeCustomFields window={trend} />
 
         {growth.error ? (
           <ErrorState
@@ -244,7 +242,7 @@ export default function AdminDashboardPage() {
                 <li key={u.id}>
                   <Link
                     href={`/admin/users/${u.id}`}
-                    className="flex items-center gap-3 py-3 hover:bg-cream-200"
+                    className="flex items-center gap-3 py-3 hover:bg-sunken"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-body-1 text-body">

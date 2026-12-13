@@ -1,7 +1,6 @@
 'use client';
 
 import { Pencil, Trash2 } from 'lucide-react';
-import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -9,7 +8,7 @@ import { PageHeader } from '@/components/shell/AppShell';
 import { useWriteDisabledReason } from '@/components/shell/BlockedBanner';
 import { ExpenseForm } from '@/components/expenses/ExpenseForm';
 import { Amount, EmptyState, ErrorState } from '@/components/ui/data';
-import { Badge, Button, Card, Skeleton } from '@/components/ui/primitives';
+import { Badge, Button, ButtonLink, Card, Skeleton } from '@/components/ui/primitives';
 import { ConfirmDialog, useToast } from '@/components/ui/overlay';
 import { errorCodeOf, friendlyMessage } from '@/lib/api/errors';
 import {
@@ -58,9 +57,7 @@ export default function ExpenseDetailPage() {
             title="That expense no longer exists"
             description="It may have been deleted from another device."
             actions={
-              <Link href="/ledger">
-                <Button>Back to expenses</Button>
-              </Link>
+              <ButtonLink href="/ledger">Back to expenses</ButtonLink>
             }
           />
         ) : (

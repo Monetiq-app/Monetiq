@@ -671,7 +671,7 @@ export const api = {
    * both turns with the service role. Writing the user's turn first from here
    * would be denied, and would double-write when the function ran.
    */
-  async sendChatMessage(message: string): Promise<{
+  async sendChatMessage(message: string, conversationId?: string): Promise<{
     reply: string;
     conversation_id: string;
     ai_disclosure: string;
@@ -687,7 +687,7 @@ export const api = {
         ai_disclosure?: string;
         quota_remaining?: number;
       };
-    }>('ai-chat', { message });
+    }>('ai-chat', { message, conversation_id: conversationId });
     const result = envelope.data;
 
     return {
@@ -737,7 +737,7 @@ export const api = {
     const result = await invokeFunction<{
       data: OcrExtraction;
       notice?: string;
-    }>('process-receipt', { object_path: objectPath });
+    }>('process-receipt', { path: objectPath });
     onProgress?.(100);
     return result;
   },

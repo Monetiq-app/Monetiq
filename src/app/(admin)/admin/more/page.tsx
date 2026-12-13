@@ -1,33 +1,19 @@
 'use client';
 
-import { ChevronRight, LogOut } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
 
 import { PageHeader } from '@/components/shell/AppShell';
-import { ADMIN_NAV } from '@/components/shell/nav-config';
-import { Button, Card } from '@/components/ui/primitives';
-import { ConfirmDialog } from '@/components/ui/overlay';
-import { createClient } from '@/lib/supabase/client';
+import { overflowGroups } from '@/components/shell/nav-config';
+import { Card } from '@/components/ui/primitives';
 
 /** Mobile overflow for the admin shell. */
 export default function AdminMorePage() {
-  const router = useRouter();
-  const [signingOut, setSigningOut] = useState(false);
-
-  async function signOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push('/login');
-    router.refresh();
-  }
-
   return (
     <>
       <PageHeader title="More" />
       <div className="flex flex-col gap-4">
-        {ADMIN_NAV.map((group) => (
+        {overflowGroups(true).map((group) => (
           <Card key={group.section} className="p-0">
             <p className="px-5 pt-4 text-caption font-semibold uppercase tracking-wide text-muted">
               {group.section}
@@ -37,7 +23,7 @@ export default function AdminMorePage() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="flex min-h-[56px] items-center gap-3 px-5 py-3 hover:bg-cream-200"
+                    className="flex min-h-[56px] items-center gap-3 px-5 py-3 hover:bg-sunken"
                   >
                     <item.icon
                       aria-hidden
@@ -52,22 +38,7 @@ export default function AdminMorePage() {
             </ul>
           </Card>
         ))}
-
-        <Card>
-          <Button variant="outline" icon={LogOut} onClick={() => setSigningOut(true)}>
-            Sign out
-          </Button>
-        </Card>
       </div>
-
-      <ConfirmDialog
-        open={signingOut}
-        onClose={() => setSigningOut(false)}
-        title="Sign out?"
-        confirmLabel="Sign out"
-        description="You will need to sign in again to reach the admin area."
-        onConfirm={signOut}
-      />
     </>
   );
 }
