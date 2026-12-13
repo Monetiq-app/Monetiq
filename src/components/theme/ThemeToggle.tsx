@@ -46,10 +46,10 @@ export function ThemeToggle() {
         setTheme(isDark ? 'light' : 'dark')
       }
       whileHover={
-        reduceMotion ? undefined : { scale: 1.06 }
+        reduceMotion ? undefined : { scale: 1.03 }
       }
       whileTap={
-        reduceMotion ? undefined : { scale: 0.94 }
+        reduceMotion ? undefined : { scale: 0.97 }
       }
       className="
         relative flex h-10 w-10 shrink-0
@@ -68,8 +68,8 @@ export function ThemeToggle() {
               ? false
               : {
                   opacity: 0,
-                  rotate: -45,
-                  scale: 0.7,
+                  rotate: -18,
+                  scale: 0.92,
                 }
           }
           animate={{
@@ -79,8 +79,8 @@ export function ThemeToggle() {
           }}
           exit={{
             opacity: 0,
-            rotate: reduceMotion ? 0 : 45,
-            scale: reduceMotion ? 1 : 0.7,
+            rotate: reduceMotion ? 0 : 18,
+            scale: reduceMotion ? 1 : 0.92,
           }}
           transition={{
             duration: reduceMotion ? 0 : 0.18,

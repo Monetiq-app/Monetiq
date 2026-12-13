@@ -8,6 +8,7 @@ import { AuthLayout } from '@/components/auth/AuthLayout';
 import { InfoBanner } from '@/components/ui/data';
 import { Button, Input, PasswordInput, Skeleton } from '@/components/ui/primitives';
 import { describeAuthFailure, runAuthCall } from '@/lib/supabase/auth-call';
+import { localDestination } from '@/lib/supabase/redirect';
 import { createClient } from '@/lib/supabase/client';
 import { loginSchema } from '@/lib/validation/schemas';
 
@@ -18,7 +19,7 @@ import { loginSchema } from '@/lib/validation/schemas';
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const redirectedFrom = params?.get('redirectedFrom');
+  const redirectedFrom = localDestination(params?.get('redirectedFrom') ?? null);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

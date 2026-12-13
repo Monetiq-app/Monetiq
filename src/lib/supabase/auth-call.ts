@@ -85,7 +85,7 @@ export function describeAuthFailure(outcome: { status: 'timeout' } | { status: '
   }
 
   // eslint-disable-next-line no-console
-  console.error('[auth] request failed before it could be sent:', outcome.error);
+  console.error('[auth] request failed before it could be sent');
 
   const message = outcome.error instanceof Error ? outcome.error.message : String(outcome.error);
 

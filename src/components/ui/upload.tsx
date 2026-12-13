@@ -58,6 +58,7 @@ export function FileUpload({
         message: `${file.name} is not a supported file type. Accepted: ${acceptLabel}.`,
       };
     }
+    if (file.size === 0) return { reason: 'size', message: 'Choose a non-empty file.' };
     if (file.size > maxBytes) {
       const mb = (file.size / (1024 * 1024)).toFixed(1);
       return {
@@ -69,7 +70,7 @@ export function FileUpload({
   }
 
   function handle(file: File | undefined) {
-    if (!file) return;
+    if (!file || busy || disabled) return;
     const bad = validate(file);
     if (bad) {
       setRejection(bad);
@@ -183,7 +184,7 @@ export function FileUpload({
               setSelected(null);
               if (inputRef.current) inputRef.current.value = '';
             }}
-            className="inline-flex h-6 w-6 items-center justify-center rounded-circle hover:bg-cream-200"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-circle hover:bg-sunken"
           >
             <X aria-hidden strokeWidth={1.75} className="h-3.5 w-3.5" />
           </button>

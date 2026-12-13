@@ -1,16 +1,7 @@
 import type { Config } from 'tailwindcss';
 
-/**
- * Tokens are ported verbatim from the Moniteq design system handoff
- * (`_ds/.../tokens/*.css`). Do not add a colour, radius, shadow or type size
- * that is not on this list without recording why — the handoff is the source
- * of truth for visual decisions.
- *
- * One deliberate deviation, carried from the brief: the brand sheet names sky
- * `#0284C7` as the accent, but the prototype barely uses it. Violet `#4F46E5`
- * is the real interactive colour, so `action` is violet and `accent` (sky) is
- * kept only for the rare places the sheet calls for it.
- */
+// The green fill stays deep behind white labels. Foreground and focus
+// colours use a lighter green on dark surfaces.
 const config: Config = {
   darkMode: 'class',
   content: ['./src/**/*.{ts,tsx}'],
@@ -41,9 +32,9 @@ const config: Config = {
 
         // Earthy brand colours
         action: {
-          DEFAULT: '#285943',
-          hover: '#214B38',
-          press: '#193B2C',
+          DEFAULT: 'rgb(var(--color-action) / <alpha-value>)',
+          hover: 'rgb(var(--color-action-hover) / <alpha-value>)',
+          press: 'rgb(var(--color-action-press) / <alpha-value>)',
           soft: 'rgb(var(--color-action-soft) / <alpha-value>)',
         },
 
@@ -77,55 +68,65 @@ const config: Config = {
           300: '#E9E2DC',
         },
 
-        // Financial status colours
+
+        // Theme-aware financial status colours
         success: {
           DEFAULT: '#0EA765',
-          text: '#046A3E',
-          tint: '#DFF4E8',
-          soft: '#E8FBEF',
+          text: 'rgb(var(--color-success-text) / <alpha-value>)',
+          tint: 'rgb(var(--color-success-tint) / <alpha-value>)',
+          soft: 'rgb(var(--color-success-soft) / <alpha-value>)',
         },
 
         warning: {
           DEFAULT: '#F3A111',
-          text: '#B45309',
-          tint: '#FEF1E7',
-          soft: '#FEF7EC',
+          text: 'rgb(var(--color-warning-text) / <alpha-value>)',
+          tint: 'rgb(var(--color-warning-tint) / <alpha-value>)',
+          soft: 'rgb(var(--color-warning-soft) / <alpha-value>)',
         },
 
         error: {
           DEFAULT: '#DC2334',
-          text: '#B91C2C',
-          tint: '#FAE4E7',
-          soft: '#FCECEE',
+          text: 'rgb(var(--color-error-text) / <alpha-value>)',
+          tint: 'rgb(var(--color-error-tint) / <alpha-value>)',
+          soft: 'rgb(var(--color-error-soft) / <alpha-value>)',
         },
 
         info: {
-          DEFAULT: '#0F61C3',
-          tint: '#F5EEFF',
-          soft: '#F2FAFE',
+          DEFAULT: 'rgb(var(--color-info-text) / <alpha-value>)',
+          text: 'rgb(var(--color-info-text) / <alpha-value>)',
+          tint: 'rgb(var(--color-info-tint) / <alpha-value>)',
+          soft: 'rgb(var(--color-info-soft) / <alpha-value>)',
         },
+
 
         // Category icon tiles
         tint: {
-          violet: '#F5EEFF',
-          green: '#DFF4E8',
-          red: '#FAE4E7',
-          mint: '#E8FBEF',
-          peach: '#FEF1E7',
+          violet: 'rgb(var(--color-action-soft) / <alpha-value>)',
+          green: 'rgb(var(--color-success-tint) / <alpha-value>)',
+          red: 'rgb(var(--color-error-tint) / <alpha-value>)',
+          mint: 'rgb(var(--color-info-tint) / <alpha-value>)',
+          peach: 'rgb(var(--color-warning-tint) / <alpha-value>)',
         },
 
         // Chart colours
         chart: {
-          1: '#3748F0',
-          2: '#20A2C4',
-          3: '#5071ED',
-          4: '#4C37D8',
-          5: '#2826AC',
-          6: '#086F75',
-          7: '#F32E55',
-          grid: '#E4E4E7',
-          track: '#EEF0F5',
+          1: '#528361',
+          2: '#5B9DB1',
+          3: '#C49A61',
+          4: '#9985B5',
+          5: '#78B7A0',
+          6: '#C77D65',
+          7: '#E76F85',
+          grid: 'rgb(var(--color-chart-grid) / <alpha-value>)',
+          track: 'rgb(var(--color-chart-track) / <alpha-value>)',
         },
+      },
+
+      textColor: {
+        action: 'rgb(var(--color-action-ink) / <alpha-value>)',
+      },
+      ringColor: {
+        action: 'rgb(var(--color-action-ink) / <alpha-value>)',
       },
 
       fontFamily: {

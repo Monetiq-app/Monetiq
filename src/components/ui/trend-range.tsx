@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 
-import { Button, Input } from '@/components/ui/primitives';
+import { FilterPanel } from '@/components/ui/FilterPanel';
+import { Input, Select } from '@/components/ui/primitives';
+import { invalidDateRange } from '@/lib/validation/schemas';
 import { monthEnd, monthStart } from '@/lib/finance';
 
 /**
@@ -49,7 +51,7 @@ export function useTrendRange(initial: TrendRange = '6m'): TrendWindow {
   const [customTo, setCustomTo] = useState(seed.to);
 
   const window = range === 'custom' ? { from: customFrom, to: customTo } : trendBounds(range);
-  const invalid = Boolean(window.to < window.from);
+  const invalid = invalidDateRange(window.from, window.to, true);
 
   return {
     range,
@@ -65,49 +67,55 @@ export function useTrendRange(initial: TrendRange = '6m'): TrendWindow {
 }
 
 const OPTIONS: Array<[TrendRange, string]> = [
-  ['6m', '6M'],
-  ['1y', '1Y'],
-  ['2y', '2Y'],
-  ['custom', 'Custom'],
+  ['6m', 'Last 6 months'],
+  ['1y', 'Last year'],
+  ['2y', 'Last 2 years'],
+  ['custom', 'Custom range'],
 ];
 
-/** The button row. Sits in a CardHeader action slot. */
-export function TrendRangeTabs({ window: w }: { window: TrendWindow }) {
+export function TrendRangeFilter({ window: w }: { window: TrendWindow }) {
+  const draft = useTrendRange(w.range);
+  const custom = draft.range === 'custom';
   return (
-    <div className="flex flex-wrap gap-1">
-      {OPTIONS.map(([value, label]) => (
-        <Button
-          key={value}
-          size="sm"
-          variant={w.range === value ? 'primary' : 'text'}
-          aria-pressed={w.range === value}
-          onClick={() => w.setRange(value)}
-        >
-          {label}
-        </Button>
-      ))}
-    </div>
-  );
-}
-
-/** The two date fields, rendered only while Custom is selected. */
-export function TrendRangeCustomFields({ window: w }: { window: TrendWindow }) {
-  if (w.range !== 'custom') return null;
-  return (
-    <div className="mb-4 grid gap-3 sm:grid-cols-2">
-      <Input
-        label="From"
-        type="date"
-        value={w.customFrom}
-        onChange={(e) => w.setCustomFrom(e.target.value)}
+    <FilterPanel
+      title="Chart period"
+      activeCount={Number(w.range !== '6m')}
+      onOpen={() => {
+        draft.setRange(w.range);
+        draft.setCustomFrom(w.customFrom);
+        draft.setCustomTo(w.customTo);
+      }}
+      buttonLabel={OPTIONS.find(([key]) => key === w.range)?.[1]}
+      applyDisabled={custom && (!draft.from || !draft.to || draft.invalid)}
+      onApply={() => {
+        w.setRange(draft.range);
+        w.setCustomFrom(draft.customFrom);
+        w.setCustomTo(draft.customTo);
+      }}
+      onReset={() => {
+        const bounds = trendBounds('6m');
+        for (const target of [draft, w]) {
+          target.setRange('6m');
+          target.setCustomFrom(bounds.from);
+          target.setCustomTo(bounds.to);
+        }
+      }}
+    >
+      <Select
+        label="Time period"
+        value={draft.range}
+        options={OPTIONS.map(([value, label]) => ({ value, label }))}
+        onChange={(event) => draft.setRange(event.target.value as TrendRange)}
       />
-      <Input
-        label="To"
-        type="date"
-        value={w.customTo}
-        onChange={(e) => w.setCustomTo(e.target.value)}
-        error={w.invalid ? 'The end date must not be before the start date.' : undefined}
-      />
-    </div>
+      {custom && (
+        <div className="space-y-3">
+          <Input label="From date" type="date" value={draft.customFrom}
+            onChange={(event) => draft.setCustomFrom(event.target.value)} />
+          <Input label="To date" type="date" value={draft.customTo}
+            onChange={(event) => draft.setCustomTo(event.target.value)}
+            error={draft.invalid ? 'Please select a valid date range.' : undefined} />
+        </div>
+      )}
+    </FilterPanel>
   );
 }

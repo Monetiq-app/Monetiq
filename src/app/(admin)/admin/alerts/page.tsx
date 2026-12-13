@@ -3,10 +3,11 @@
 import { BellOff, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 
+import { ChoiceFilter } from '@/components/ui/FilterPanel';
 import { PageHeader } from '@/components/shell/AppShell';
 import { EmptyState, ErrorState, InfoBanner } from '@/components/ui/data';
 import { Badge, Button, Card, Skeleton } from '@/components/ui/primitives';
-import { Tabs, useToast } from '@/components/ui/overlay';
+import { useToast } from '@/components/ui/overlay';
 import { friendlyMessage } from '@/lib/api/errors';
 import { useAdminResolveSystemAlert, useAdminSystemAlerts } from '@/lib/queries/hooks';
 
@@ -37,12 +38,13 @@ export default function AdminSystemAlertsPage() {
         </InfoBanner>
       </div>
 
-      <div className="mb-4">
-        <Tabs
+      <div className="mb-4 flex justify-end">
+        <ChoiceFilter
+          defaultValue="all"
           label="Alert severity"
           value={tab}
           onChange={setTab}
-          tabs={[
+          options={[
             { value: 'all', label: 'All', count: all.length },
             {
               value: 'critical',

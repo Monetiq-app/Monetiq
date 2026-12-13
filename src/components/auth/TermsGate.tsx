@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 
-import { InfoBanner } from '@/components/ui/data';
+import { ErrorState, InfoBanner } from '@/components/ui/data';
 import { Button, Checkbox, Card } from '@/components/ui/primitives';
 import { useAcceptTerms, useContentPages, useTermsAcceptance } from '@/lib/queries/hooks';
 
@@ -15,12 +15,23 @@ import { useAcceptTerms, useContentPages, useTermsAcceptance } from '@/lib/queri
  * accepted is recorded, so republishing the terms brings this back.
  */
 export function TermsGate({ children }: { children: ReactNode }) {
-  const { data: pages, isPending: pagesPending } = useContentPages();
-  const { data: acceptance, isPending: acceptancePending } = useTermsAcceptance();
+  const content = useContentPages();
+  const pages = content.data;
+  const accepted = useTermsAcceptance();
+  const acceptance = accepted.data;
   const accept = useAcceptTerms();
   const [checked, setChecked] = useState(false);
 
-  if (pagesPending || acceptancePending) {
+  if (content.error || accepted.error) {
+    return (
+      <main id="main" className="mx-auto max-w-xl p-6">
+        <ErrorState title="Could not check your terms"
+          description="Check your connection and try again."
+          onRetry={() => { content.refetch(); accepted.refetch(); }} />
+      </main>
+    );
+  }
+  if (content.isPending || accepted.isPending) {
     return (
       <div className="p-8">
         <div className="skeleton mx-auto h-64 w-full max-w-2xl rounded-panel" />

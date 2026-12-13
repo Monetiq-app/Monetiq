@@ -105,27 +105,40 @@ function ChartFrame({
           {children as React.ReactElement}
         </ResponsiveContainer>
       </div>
-      <table className="sr-only">
-        <caption>{title}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Category</th>
-            <th scope="col">{valueLabel}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((d) => (
-            <tr key={d.name}>
-              <th scope="row">{d.name}</th>
-              {/* A null period genuinely has no value; 0 would be a claim. */}
-              <td>{typeof d.value === 'number' ? format(d.value) : '—'}</td>
+      <div className="sr-only">
+        <table>
+          <caption>{title}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Category</th>
+              <th scope="col">{valueLabel}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((d) => (
+              <tr key={d.name}>
+                <th scope="row">{d.name}</th>
+                {/* A null period genuinely has no value; 0 would be a claim. */}
+                <td>{typeof d.value === 'number' ? format(d.value) : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }
+
+const tooltipStyles = {
+  contentStyle: {
+    backgroundColor: 'rgb(var(--color-surface))',
+    borderColor: 'rgb(var(--color-hairline))',
+    borderRadius: '12px',
+    boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
+  },
+  labelStyle: { color: 'rgb(var(--color-heading))' },
+  itemStyle: { color: 'rgb(var(--color-body))' },
+};
 
 /**
  * The hovered slice grows outward and the others step back, so the segment
@@ -173,12 +186,11 @@ export function CategoryDonut({
           ))}
         </Pie>
         <RTooltip
-          formatter={(v) => formatINR(Number(v))}
+          formatter={(v) => formatINR(Number(v), { decimals: !Number.isInteger(Number(v)) })}
           // The series colour identifies the slice via its swatch; using it for
           // the text itself fails contrast (e.g. #F32E55 is 3.93:1 on white).
-          itemStyle={{ color: '#27272A' }}
+          {...tooltipStyles}
         />
-        <Legend wrapperStyle={{ fontSize: 12 }} />
       </PieChart>
     </ChartFrame>
   );
@@ -215,7 +227,7 @@ export function CategoryDonutSection({
             <span className="tabular text-muted">
               {total > 0 ? Math.round((d.value / total) * 100) : 0}%
             </span>
-            <span className="tabular text-body">{formatINR(d.value)}</span>
+            <span className="tabular text-body">{formatINR(d.value, { decimals: !Number.isInteger(d.value) })}</span>
           </li>
         ))}
       </ul>
@@ -237,32 +249,22 @@ export function IncomeExpenseBars({
   return (
     <ChartFrame title={title} data={flat} valueLabel="Amount">
       <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-        <CartesianGrid stroke="rgb(var(--color-hairline))" vertical={false} />a
+        <CartesianGrid stroke="rgb(var(--color-hairline))" vertical={false} />
         <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="rgb(var(--color-muted))" />
         <YAxis
           tick={{ fontSize: 11 }}
-          stroke="#A1A1AA"
+          stroke="rgb(var(--color-muted))"
           width={64}
           tickFormatter={(v: number) => formatINR(v)}
         />
         <RTooltip
-          formatter={(v) => formatINR(Number(v))}
+          formatter={(v) => formatINR(Number(v), { decimals: !Number.isInteger(Number(v)) })}
           // The series colour identifies the slice via its swatch; using it for
           // the text itself fails contrast (e.g. #F32E55 is 3.93:1 on white).
-          contentStyle={{
-            backgroundColor: 'rgb(var(--color-surface))',
-            borderColor: 'rgb(var(--color-hairline))',
-            borderRadius: '12px',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
-          }}
-          labelStyle={{
-            color: 'rgb(var(--color-heading))',
-          }}
-          itemStyle={{
-            color: 'rgb(var(--color-body))',
-          }}
+          {...tooltipStyles}
         />
-        <Legend wrapperStyle={{ fontSize: 12 }} />
+        <Legend wrapperStyle={{ fontSize: 12 }}
+          formatter={(value) => <span className="text-body">{value}</span>} />
         <Bar dataKey="income" name="Income" fill={CHART_COLORS[0]} radius={[4, 4, 0, 0]} />
         <Bar dataKey="expense" name="Expense" fill={CHART_COLORS[6]} radius={[4, 4, 0, 0]} />
       </BarChart>
@@ -282,10 +284,10 @@ export function TrendLine({
   return (
     <ChartFrame title={title} data={data} valueLabel={valueLabel}>
       <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-        <CartesianGrid stroke="#E4E4E7" vertical={false} />
-        <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="#A1A1AA" />
-        <YAxis tick={{ fontSize: 11 }} stroke="#A1A1AA" width={56} />
-        <RTooltip />
+        <CartesianGrid stroke="rgb(var(--color-chart-grid))" vertical={false} />
+        <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="rgb(var(--color-muted))" />
+        <YAxis tick={{ fontSize: 11 }} stroke="rgb(var(--color-muted))" width={56} />
+        <RTooltip {...tooltipStyles} />
         <Line
           type="monotone"
           dataKey="value"
@@ -311,10 +313,10 @@ export function CountBars({
   return (
     <ChartFrame title={title} data={data} valueLabel={valueLabel}>
       <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-        <CartesianGrid stroke="#E4E4E7" vertical={false} />
-        <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="#A1A1AA" />
-        <YAxis tick={{ fontSize: 11 }} stroke="#A1A1AA" width={40} allowDecimals={false} />
-        <RTooltip />
+        <CartesianGrid stroke="rgb(var(--color-chart-grid))" vertical={false} />
+        <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="rgb(var(--color-muted))" />
+        <YAxis tick={{ fontSize: 11 }} stroke="rgb(var(--color-muted))" width={40} allowDecimals={false} />
+        <RTooltip {...tooltipStyles} />
         <Bar dataKey="value" name={valueLabel} fill={CHART_COLORS[0]} radius={[4, 4, 0, 0]} />
       </BarChart>
     </ChartFrame>
@@ -323,30 +325,16 @@ export function CountBars({
 
 /* --------------------------------------- income / expenses / savings trend */
 
-/**
- * The MONETIQ trend palette.
- *
- * The brand's two dark blues (#1E1B4B and #314363) cannot both be series here —
- * against each other they measure ΔE 13.0 for normal vision, under the 15 floor
- * where two lines stop being reliably tellable apart.
- *
- * The first fix for that used a lighter slate (#64748B) for savings, which is
- * fine ADJACENT to expenses but only ΔE 10.6 from income — and on a line chart
- * every series is visible at once and the lines cross, so all-pairs is the test
- * that matters, not adjacency. Savings now takes #B45309, already an app token,
- * which lifts the worst pair to ΔE 28.4 for normal vision and 24.6 under
- * deuteranopia, with all three over 3:1 against the card.
- */
 const TREND_COLORS = {
   income: '#0284C7',
-  expense: '#1E1B4B',
-  savings: '#B45309',
+  expense: 'rgb(var(--color-action-ink))',
+  savings: 'rgb(var(--color-warning-text))',
 } as const;
 
 /** Grid, axis and guide ink. Recessive on purpose — the lines are the subject. */
-const AXIS_INK = '#A1A1AA';
-const GRID_INK = '#E4E4E7';
-const TEXT_INK = '#27272A';
+const AXIS_INK = 'rgb(var(--color-muted))';
+const GRID_INK = 'rgb(var(--color-chart-grid))';
+const TEXT_INK = 'rgb(var(--color-heading))';
 
 export type TrendPoint = {
   /** `YYYY-MM`. */
@@ -499,9 +487,9 @@ export function IncomeExpenseSavingsTrend({
               strokeDasharray={sr.dash}
               // Circular points, with a surface ring so overlapping series stay
               // separable where the lines cross.
-              dot={{ r: sr.dotR, fill: sr.color, stroke: '#FFFFFF', strokeWidth: 1.5 }}
+              dot={{ r: sr.dotR, fill: sr.color, stroke: 'rgb(var(--color-surface))', strokeWidth: 1.5 }}
               // The hovered month's points grow — that is the "selected" state.
-              activeDot={{ r: sr.dotR + 2.5, fill: sr.color, stroke: '#FFFFFF', strokeWidth: 2 }}
+              activeDot={{ r: sr.dotR + 2.5, fill: sr.color, stroke: 'rgb(var(--color-surface))', strokeWidth: 2 }}
               isAnimationActive={false}
             />
           ))}
@@ -513,26 +501,13 @@ export function IncomeExpenseSavingsTrend({
 
 /* ------------------------------------------------- admin analytics trend */
 
-/**
- * The Super Admin chart palette.
- *
- * Validated all-pairs, because these are line charts: every series is on
- * screen at once and the lines cross, so "adjacent in the legend" is not the
- * relevant test. Worst pair is #B45309↔#0284C7 at ΔE 28.4 for normal vision
- * and 24.6 under deuteranopia, with all three over 3:1 on the card.
- *
- * Three is the ceiling, and that is a measured limit rather than a stylistic
- * one: no fourth hue drawn from this brand clears the ΔE 15 normal-vision
- * floor against all of the first three. A metric with four dimensions is drawn
- * as small multiples instead — see the feature-usage card on the dashboard.
- */
 export const ADMIN_SERIES_COLORS = {
   primary: '#0284C7',
-  secondary: '#1E1B4B',
-  tertiary: '#B45309',
+  secondary: 'rgb(var(--color-action-ink))',
+  tertiary: 'rgb(var(--color-warning-text))',
   /** Status pair, for success-versus-failure only. Never as "series 4". */
   success: '#0EA765',
-  failure: '#B91C2C',
+  failure: 'rgb(var(--color-error-text))',
 } as const;
 
 export type AdminSeries = {
@@ -692,8 +667,8 @@ export function AdminTrendChart({
               // A month with no activity has no rate, so the line breaks rather
               // than dropping to zero and implying total failure.
               connectNulls={false}
-              dot={{ r: compact ? 2.5 : 3.5, fill: sr.color, stroke: '#FFFFFF', strokeWidth: 1.5 }}
-              activeDot={{ r: compact ? 5 : 6, fill: sr.color, stroke: '#FFFFFF', strokeWidth: 2 }}
+              dot={{ r: compact ? 2.5 : 3.5, fill: sr.color, stroke: 'rgb(var(--color-surface))', strokeWidth: 1.5 }}
+              activeDot={{ r: compact ? 5 : 6, fill: sr.color, stroke: 'rgb(var(--color-surface))', strokeWidth: 2 }}
               isAnimationActive={false}
             />
           ))}

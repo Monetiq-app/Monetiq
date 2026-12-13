@@ -15,7 +15,18 @@
 
   html {
     -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
   }
+
+  :where(h1, h2, h3, h4, .tabular) {
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 1023px) {
+    html { scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+  }
+
+  body:has(dialog[open]) { overflow: hidden; }
 
   body {
     @apply bg-page text-body font-sans text-body-1 antialiased;
@@ -54,7 +65,7 @@
   }
 
   .skeleton {
-    @apply animate-pulse rounded bg-sunken;
+    @apply rounded bg-sunken;
   }
 
   /* Visible only to screen readers — for labels that would otherwise be
@@ -106,6 +117,7 @@
     --color-action: 40 89 67;
     --color-action-hover: 33 75 56;
     --color-action-press: 25 59 44;
+    --color-action-ink: var(--color-action);
     --color-action-soft: 228 237 225;
 
     /* Sidebar */
@@ -125,6 +137,11 @@
     --color-error-text: 185 28 44;
     --color-error-tint: 250 228 231;
     --color-error-soft: 252 236 238;
+
+    /* Information banners */
+    --color-info-text: 37 99 135;
+    --color-info-tint: 222 237 244;
+    --color-info-soft: 239 247 250;
 
     /* Charts */
     --color-chart-grid: 224 229 220;
@@ -155,6 +172,7 @@
     --color-action: 40 89 67;
     --color-action-hover: 33 75 56;
     --color-action-press: 25 59 44;
+    --color-action-ink: 164 218 174;
     --color-action-soft: 40 63 48;
 
     /* Sidebar */
@@ -175,8 +193,99 @@
     --color-error-tint: 55 24 30;
     --color-error-soft: 42 19 24;
 
+    /* Information banners */
+    --color-info-text: 147 197 221;
+    --color-info-tint: 30 54 65;
+    --color-info-soft: 24 41 49;
+
     /* Charts */
     --color-chart-grid: 49 63 53;
     --color-chart-track: 36 48 40;
   }
+}
+
+/* =========================================
+   MONETIQ — SIGNATURE LIQUID ANIMATION
+   ========================================= */
+
+@keyframes monetiq-wave-forward {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes monetiq-wave-backward {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.monetiq-wave-front {
+  animation: monetiq-wave-forward 8s linear infinite;
+  will-change: transform;
+}
+
+.monetiq-wave-back {
+  animation: monetiq-wave-backward 12s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monetiq-wave-front,
+  .monetiq-wave-back {
+    animation: none !important;
+    will-change: auto;
+  }
+}
+
+.auth-modal-content header {
+  padding-right: 4rem;
+}
+
+.auth-modal-content main {
+  min-height: auto;
+  padding: 0 1rem 1rem;
+}
+
+.auth-modal-content main > div {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.auth-modal-content aside {
+  display: none;
+}
+
+.auth-modal-content section {
+  padding: 1.5rem 1rem;
+}
+
+/* Only transition surfaces and text. Keep geometry and focus rings immediate. */
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    :where(body, header, footer, nav, .bg-page, .bg-surface, .bg-sunken,
+           .text-heading, .text-body, .text-muted, h1, h2, h3, h4) {
+      transition: background-color 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out;
+    }
+  }
+}
+
+@keyframes surface-enter {
+  from { opacity: 0.6; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes skeleton-soften {
+  50% { opacity: 0.58; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .surface-enter { animation: surface-enter 200ms var(--ease-standard); }
+  .rail-label { animation: surface-enter 180ms var(--ease-standard); }
+  .skeleton { animation: skeleton-soften 1.4s ease-in-out 3; }
 }

@@ -276,8 +276,8 @@ export const useDismissNotification = () =>
   ]);
 
 /** Consumes the shared weekly AI allowance, so the quota must refetch. */
-export const useSendChatMessage = () =>
-  useInvalidatingMutation((message: string) => api.sendChatMessage(message), [
+export const useSendChatMessage = (conversationId?: string) =>
+  useInvalidatingMutation((message: string) => api.sendChatMessage(message, conversationId), [
     qk.chat,
     qk.quota,
   ]);

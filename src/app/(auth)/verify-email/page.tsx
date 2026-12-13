@@ -7,7 +7,7 @@ import { Suspense } from 'react';
 
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { InfoBanner } from '@/components/ui/data';
-import { Button, Skeleton } from '@/components/ui/primitives';
+import { ButtonLink, Skeleton } from '@/components/ui/primitives';
 
 /**
  * Landing page for the address-confirmation link.
@@ -50,20 +50,13 @@ function VerifyEmailStatus() {
             ? 'Verification links are valid for 24 hours.'
             : 'The link may have been altered or already used.'
         }
-        footer={
-          <Link href="/login" className="text-action underline underline-offset-2 hover:no-underline">
-            Back to sign in
-          </Link>
-        }
       >
         <div data-testid={`verify-${status}`} className="flex flex-col gap-4">
           <MailWarning aria-hidden strokeWidth={1.75} className="h-10 w-10 text-warning" />
           <InfoBanner tone="warning">
             Sign in with your email and password to have a fresh link sent.
           </InfoBanner>
-          <Link href="/login">
-            <Button fullWidth>Back to sign in</Button>
-          </Link>
+          <ButtonLink href="/login" fullWidth>Back to sign in</ButtonLink>
         </div>
       </AuthLayout>
     );
@@ -73,17 +66,10 @@ function VerifyEmailStatus() {
     <AuthLayout
       title="Email verified"
       description="Your address is confirmed."
-      footer={
-        <Link href="/login" className="text-action underline underline-offset-2 hover:no-underline">
-          Continue to sign in
-        </Link>
-      }
     >
       <div data-testid="verify-success" className="flex flex-col gap-4">
         <CheckCircle2 aria-hidden strokeWidth={1.75} className="h-10 w-10 text-success" />
-        <Link href="/login">
-          <Button fullWidth>Continue to sign in</Button>
-        </Link>
+        <ButtonLink href="/login" fullWidth>Continue to sign in</ButtonLink>
       </div>
     </AuthLayout>
   );

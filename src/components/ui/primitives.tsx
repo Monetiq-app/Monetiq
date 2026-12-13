@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Eye, EyeOff, Loader2, type LucideIcon } from 'lucide-react';
 import {
   forwardRef,
@@ -24,10 +25,10 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
     'bg-action text-white hover:bg-action-hover active:bg-action-press disabled:bg-action/40',
   outline:
     'bg-surface text-heading border border-hairline hover:bg-sunken active:bg-page-alt disabled:text-subtle',
-  text: 'bg-transparent text-action hover:bg-action-soft active:bg-indigo-100 disabled:text-subtle',
+  text: 'bg-transparent text-action hover:bg-action-soft active:bg-action/10 disabled:text-subtle',
   success:
-    'bg-success text-white hover:bg-success-text active:bg-success-text disabled:bg-success/40',
-  danger: 'bg-error text-white hover:bg-error-text active:bg-error-text disabled:bg-error/40',
+    'bg-success text-white hover:bg-success-text active:bg-success-text dark:hover:text-page dark:active:text-page disabled:bg-success/40',
+  danger: 'bg-error text-white hover:bg-error-text active:bg-error-text dark:hover:text-page dark:active:text-page disabled:bg-error/40',
 };
 
 const BUTTON_SIZES: Record<ButtonSize, string> = {
@@ -44,6 +45,32 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   iconPosition?: 'left' | 'right';
   fullWidth?: boolean;
 };
+
+function buttonClassName({ variant = 'primary', size = 'md', fullWidth, className }: ButtonProps) {
+  return cn(
+    'inline-flex items-center justify-center rounded-control font-medium',
+    'transition-[color,background-color,border-color,transform] duration-150 ease-standard disabled:cursor-not-allowed motion-safe:[&:not(:disabled):active]:scale-[0.98]',
+    BUTTON_VARIANTS[variant],
+    BUTTON_SIZES[size],
+    fullWidth && 'w-full',
+    className,
+  );
+}
+
+/** Navigation has a single focus target. Restricted actions have no live href. */
+export function ButtonLink({
+  href, icon: Icon, children, disabled, ...style
+}: Pick<ButtonProps, 'icon' | 'children' | 'disabled' | 'variant' | 'size' | 'fullWidth' | 'className'> & {
+  href: string;
+}) {
+  if (disabled) return <Button {...style} icon={Icon} disabled>{children}</Button>;
+  return (
+    <Link href={href} className={buttonClassName(style)}>
+      {Icon && <Icon aria-hidden strokeWidth={1.75} className="h-[18px] w-[18px]" />}
+      {children}
+    </Link>
+  );
+}
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
@@ -67,15 +94,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       disabled={isDisabled}
       aria-busy={loading || undefined}
-      className={cn(
-        'inline-flex items-center justify-center rounded-control font-medium',
-        'transition-colors duration-control ease-standard',
-        'disabled:cursor-not-allowed',
-        BUTTON_VARIANTS[variant],
-        BUTTON_SIZES[size],
-        fullWidth && 'w-full',
-        className,
-      )}
+      className={buttonClassName({ variant, size, fullWidth, className })}
       {...rest}
     >
       {loading && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
@@ -112,7 +131,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
         aria-label={label}
         title={label}
         className={cn(
-          'inline-flex items-center justify-center rounded-control transition-colors duration-control ease-standard',
+          'inline-flex items-center justify-center rounded-control transition-[color,background-color,transform] duration-150 ease-standard motion-safe:enabled:active:scale-95',
           size === 'md' ? 'h-11 w-11' : 'h-9 w-9',
           variant === 'ghost'
             ? 'text-body hover:bg-sunken hover:text-heading'
@@ -556,7 +575,7 @@ export function Toggle({
           'ring-1 ring-inset',
           checked
             ? 'bg-action ring-action-press/40 hover:bg-action-hover'
-            : 'bg-slate-200 ring-black/[.08] hover:bg-slate-300',
+            : 'bg-border-default ring-black/[.08] hover:bg-border-strong',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2',
           disabled
             ? 'cursor-not-allowed opacity-50'
@@ -673,9 +692,9 @@ export function Card({
   return (
     <Tag
       className={cn(
-        'rounded-card border border-hairline bg-surface p-5 shadow-sm',
+        'min-w-0 rounded-card border border-hairline bg-surface p-5 shadow-sm',
         interactive &&
-          'transition-[box-shadow,border-color,transform] duration-surface ease-standard ' +
+          'transition-[box-shadow,border-color,background-color,transform] duration-surface ease-standard ' +
             'hover:-translate-y-0.5 hover:border-border-default hover:shadow-md ' +
             // Someone who has asked for less motion still gets the shadow and
             // the border change; they just do not get the movement.
@@ -698,7 +717,7 @@ export function CardHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-4 flex items-start justify-between gap-4">
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <h3 className="text-h4 font-medium text-heading">{title}</h3>
         {description && <p className="mt-0.5 text-body-2 text-muted">{description}</p>}

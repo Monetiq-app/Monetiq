@@ -53,15 +53,20 @@ function splitCsvLine(line: string): string[] {
 }
 
 function toIsoDate(raw: string): string | null {
+  const valid = (date: string) => {
+    const time = Date.parse(date);
+    return date >= '1900-01-01' && Number.isFinite(time) &&
+      new Date(time).toISOString().slice(0, 10) === date ? date : null;
+  };
   const s = raw.trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return valid(s);
   // Indian statements are overwhelmingly DD/MM/YYYY or DD-MM-YYYY.
   const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
   if (!m) return null;
   const [, d, mo, y] = m;
   const year = y.length === 2 ? `20${y}` : y;
   const iso = `${year}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`;
-  return Number.isNaN(Date.parse(iso)) ? null : iso;
+  return valid(iso);
 }
 
 function toAmount(raw: string): number | null {
@@ -131,6 +136,9 @@ function parseCsv(text: string): Txn[] {
     const debit = debitIdx >= 0 ? toAmount(cells[debitIdx] ?? '') : null;
     const credit = creditIdx >= 0 ? toAmount(cells[creditIdx] ?? '') : null;
 
+    if (debit && credit) {
+      throw new AppError('unparsable_statement', 'A row contains both a debit and a credit.', 422);
+    }
     if (debit) { amount = debit; direction = 'debit'; }
     else if (credit) { amount = credit; direction = 'credit'; }
     else if (amountIdx >= 0) {
@@ -172,27 +180,29 @@ Deno.serve(async (req) => {
     userId = user.id;
     await requireActiveAccount(db, user.id);
     const body = await parseBody(req, Body);
+    // Only validated keys may reach privileged cleanup, even on early errors.
+    assertOwnedPath(body.path, user.id);
     path = body.path;
-    uploadId = body.upload_id;
-    assertOwnedPath(path, user.id);
 
-    // Rate limited here rather than before parseBody: the check must run
-    // before any download or parsing work, but `path` has to be resolved
-    // first so the finally block still deletes the staged file when a
-    // request is refused. A 429 must not leave the upload behind.
-    await assertWithinRateLimit(db, user.id, 'process_bank_statement');
 
     // The upload row must belong to the caller — the service role bypasses
     // RLS, so ownership is re-checked explicitly here.
     const { data: upload, error: upErr } = await db
       .from('bank_statement_uploads')
-      .select('id, user_id')
-      .eq('id', uploadId)
+      .select('id, user_id, status')
+      .eq('id', body.upload_id)
+      .eq('user_id', user.id)
       .maybeSingle();
     if (upErr || !upload) throw new AppError('not_found', 'Upload record not found.', 404);
     if (upload.user_id !== user.id) {
       throw new AppError('forbidden', 'You may only process your own uploads.', 403);
     }
+
+    if (upload.status !== 'processing') {
+      throw new AppError('invalid_input', 'This upload has already been processed.', 409);
+    }
+    uploadId = upload.id;
+    await assertWithinRateLimit(db, user.id, 'process_bank_statement');
 
     const { data: file, error: dlErr } = await db.storage.from(BUCKET).download(path);
     if (dlErr || !file) {
@@ -227,7 +237,7 @@ Deno.serve(async (req) => {
 
     const dates = txns.map((t) => t.txn_date).sort();
 
-    await db.from('bank_statement_analysis_results').upsert({
+    const { error: resultError } = await db.from('bank_statement_analysis_results').upsert({
       upload_id: uploadId,
       total_income: Number(totalIncome.toFixed(2)),
       total_expense: Number(totalExpense.toFixed(2)),
@@ -235,11 +245,13 @@ Deno.serve(async (req) => {
       transaction_count: txns.length,
     }, { onConflict: 'upload_id' });
 
-    await db.from('bank_statement_uploads').update({
+    if (resultError) throw new AppError('persist_failed', 'Could not save statement totals.', 500);
+    const { error: updateError } = await db.from('bank_statement_uploads').update({
       status: 'completed',
       period_from: dates[0],
       period_to: dates[dates.length - 1],
-    }).eq('id', uploadId);
+    }).eq('id', uploadId).eq('user_id', user.id);
+    if (updateError) throw new AppError('persist_failed', 'Could not finish the upload.', 500);
 
     return json({
       data: {
@@ -254,17 +266,17 @@ Deno.serve(async (req) => {
       },
     });
   } catch (err) {
-    if (uploadId) {
+    if (uploadId && userId) {
       await db.from('bank_statement_uploads').update({
         status: 'failed',
         failure_reason: err instanceof AppError ? err.code : 'internal_error',
-      }).eq('id', uploadId);
+      }).eq('id', uploadId).eq('user_id', userId).eq('status', 'processing');
     }
     return errorResponse(err);
   } finally {
     if (userId && path) {
       const { error } = await db.storage.from(BUCKET).remove([path]);
-      if (error) console.error('staged_file_delete_failed', error.message);
+      if (error) console.error('staged_file_delete_failed');
     }
   }
 });

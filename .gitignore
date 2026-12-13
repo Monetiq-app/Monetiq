@@ -51,3 +51,6 @@ Thumbs.db
 
 # netlify cli local link state (contains the linked site id)
 .netlify/
+
+# Build-time copies from locked Tesseract packages
+/public/ocr/

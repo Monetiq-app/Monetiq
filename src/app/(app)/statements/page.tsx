@@ -1,7 +1,19 @@
 'use client';
 
-import { Download, FileText, Upload } from 'lucide-react';
-import { useState } from 'react';
+import {
+  Download,
+  FileText,
+  ChevronRight,
+  SearchX,
+  CheckCircle2,
+  Clock3,
+  AlertCircle,
+} from 'lucide-react';
+
+import { useMemo, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { invalidDateRange } from '@/lib/validation/schemas';
+import { FilterPanel } from '@/components/ui/FilterPanel';
 
 import { PageHeader } from '@/components/shell/AppShell';
 import { useWriteDisabledReason } from '@/components/shell/BlockedBanner';
@@ -12,9 +24,20 @@ import {
   ErrorState,
   InfoBanner,
   StatCard,
+  SearchInput,
 } from '@/components/ui/data';
+
 import { CategoryDonutSection } from '@/components/ui/charts';
-import { Badge, Button, Card, CardHeader, Skeleton } from '@/components/ui/primitives';
+
+import {
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  Skeleton,
+  Select,
+  Input,
+} from '@/components/ui/primitives';
 import { FileUpload } from '@/components/ui/upload';
 import { useToast } from '@/components/ui/overlay';
 import { errorCodeOf, friendlyMessage } from '@/lib/api/errors';
@@ -29,27 +52,88 @@ export default function StatementsPage() {
   const { toast } = useToast();
 
   const [step, setStep] = useState<Step>('list');
-  const [progress, setProgress] = useState(0);
+  const [pdfRejected, setPdfRejected] = useState(false);
   const [activeUploadId, setActiveUploadId] = useState<string | null>(null);
+  const reduceMotion = useReducedMotion();
+
+  const [search, setSearch] = useState('');
+
+  const [status, setStatus] = useState('all');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+
+  const [draftStatus, setDraftStatus] = useState('all');
+  const [draftFrom, setDraftFrom] = useState('');
+  const [draftTo, setDraftTo] = useState('');
+
+  const rangeInvalid = invalidDateRange(draftFrom, draftTo);
+
+  const activeFilterCount =
+    Number(status !== 'all') +
+    Number(Boolean(from || to));
+
+  function applyFilters() {
+    if (rangeInvalid) return;
+
+    setStatus(draftStatus);
+    setFrom(draftFrom);
+    setTo(draftTo);
+  }
+
+  function resetFilters() {
+    setStatus('all');
+    setFrom('');
+    setTo('');
+
+    setDraftStatus('all');
+    setDraftFrom('');
+    setDraftTo('');
+  }
+
+  const filteredStatements = useMemo(() => {
+    const term = search.trim().toLowerCase();
+
+    return (statements.data ?? []).filter((s) => {
+      const matchesSearch =
+        !term ||
+        (s.original_filename ?? '').toLowerCase().includes(term) ||
+        (s.bank_name ?? '').toLowerCase().includes(term);
+
+      const matchesStatus =
+        status === 'all' || s.status === status;
+
+      const matchesFrom =
+        !from || Boolean(s.period_to && s.period_to >= from);
+
+      const matchesTo =
+        !to || Boolean(s.period_from && s.period_from <= to);
+
+      return (
+        matchesSearch &&
+        matchesStatus &&
+        matchesFrom &&
+        matchesTo
+      );
+    });
+  }, [statements.data, search, status, from, to]);
 
   const active = useStatementResult(activeUploadId ?? '');
 
   function handleFile(file: File) {
+    if (process.isPending || writeDisabled) return;
+    const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    setPdfRejected(pdf);
+    if (pdf) {
+      setStep('failed');
+      return;
+    }
     setStep('processing');
-    setProgress(10);
-    const timer = window.setInterval(() => {
-      setProgress((p) => (p >= 90 ? 90 : p + 12));
-    }, 200);
-
     process.mutate(file, {
       onSuccess: (res) => {
-        window.clearInterval(timer);
-        setProgress(100);
         setActiveUploadId(res.upload.id);
         setStep('result');
       },
       onError: () => {
-        window.clearInterval(timer);
         setStep('failed');
       },
     });
@@ -61,7 +145,7 @@ export default function StatementsPage() {
     <>
       <PageHeader
         title="Bank statements"
-        description="Upload a statement to see income against spending. This is read-only analysis — nothing here reaches your expense ledger."
+        description="Compare income and spending from a bank CSV."
       />
 
       {/*
@@ -70,8 +154,7 @@ export default function StatementsPage() {
       */}
       <div className="mb-4">
         <InfoBanner tone="info" testId="statement-separation-notice">
-          Statement analysis is kept separate from your expense ledger. Nothing imported
-          here is added to your expenses, budgets or analytics.
+          Statement analysis is separate from your expense ledger. Imports do not change budgets or analytics.
         </InfoBanner>
       </div>
 
@@ -80,12 +163,12 @@ export default function StatementsPage() {
           <Card className="mb-6">
             <CardHeader
               title="Analyse a statement"
-              description="CSV export from your bank works best."
+              description="Use a CSV export. PDF analysis is unavailable."
             />
             <FileUpload
               label="Bank statement file"
               accept={['text/csv', '.csv', 'application/pdf', 'application/vnd.ms-excel']}
-              acceptLabel="CSV or PDF"
+              acceptLabel="Bank CSV"
               maxBytes={20 * 1024 * 1024}
               onFile={handleFile}
               disabled={!!writeDisabled}
@@ -97,7 +180,80 @@ export default function StatementsPage() {
             )}
           </Card>
 
-          <h2 className="mb-3 text-h3">Past analyses</h2>
+
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-h3 text-heading">
+                Past analyses
+              </h2>
+
+              <p className="mt-1 text-body-2 text-muted">
+                Review your previously uploaded statements.
+              </p>
+            </div>
+
+            <span className="text-body-2 text-muted">
+              {filteredStatements.length} statements
+            </span>
+          </div>
+
+          <Card className="relative z-20 mb-4 overflow-visible">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1">
+                <SearchInput
+                  label="Search statements"
+                  placeholder="Search statements..."
+                  value={search}
+                  onChange={setSearch}
+                />
+              </div>
+
+              <FilterPanel
+                onOpen={() => {
+                  setDraftStatus(status);
+                  setDraftFrom(from);
+                  setDraftTo(to);
+                }}
+                title="Statement filters"
+                activeCount={activeFilterCount}
+                onApply={applyFilters}
+                onReset={resetFilters}
+                applyDisabled={rangeInvalid}
+              >
+                <Select
+                  label="Status"
+                  value={draftStatus}
+                  onChange={(e) => setDraftStatus(e.target.value)}
+                  options={[
+                    { value: 'all', label: 'All statements' },
+                    { value: 'completed', label: 'Analysed' },
+                    { value: 'processing', label: 'Processing' },
+                    { value: 'failed', label: 'Failed' },
+                  ]}
+                />
+
+                <Input
+                  label="Period from"
+                  type="date"
+                  value={draftFrom}
+                  onChange={(e) => setDraftFrom(e.target.value)}
+                />
+
+                <Input
+                  label="Period to"
+                  type="date"
+                  value={draftTo}
+                  onChange={(e) => setDraftTo(e.target.value)}
+                  error={
+                    rangeInvalid
+                      ? 'Please select a valid date range.'
+                      : undefined
+                  }
+                />
+              </FilterPanel>
+            </div>
+          </Card>
+
           {statements.error ? (
             <ErrorState
               description={friendlyMessage(statements.error)}
@@ -117,59 +273,151 @@ export default function StatementsPage() {
               description="Upload a CSV export and Monetiq will summarise income, spending and where it went."
             />
           ) : (
-            <ul className="flex flex-col gap-2">
-              {statements.data!.map((s) => (
-                <li key={s.id}>
-                  <button
-                    type="button"
+
+          <div>
+            {filteredStatements.length === 0 ? (
+              <EmptyState
+                icon={SearchX}
+                title="No matching statements"
+                description="Try changing your search or filters."
+                actions={
+                  <Button
+                    variant="outline"
                     onClick={() => {
-                      if (s.status !== 'completed') return;
-                      setActiveUploadId(s.id);
-                      setStep('result');
+                      setSearch('');
+                      resetFilters();
                     }}
-                    disabled={s.status !== 'completed'}
-                    className="flex w-full items-center gap-3 rounded-card border border-hairline bg-surface p-4 text-left shadow-sm enabled:hover:bg-cream-200 disabled:cursor-not-allowed"
                   >
-                    <FileText
-                      aria-hidden
-                      strokeWidth={1.75}
-                      className="h-5 w-5 shrink-0 text-action"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-body-1 text-body">
-                        {s.bank_name ?? 'Statement'}
-                        {s.period_from && s.period_to && (
-                          <span className="text-muted">
-                            {' '}
-                            · {s.period_from} to {s.period_to}
-                          </span>
-                        )}
-                      </span>
-                      <span className="block text-caption text-muted">
-                        {s.original_filename}
-                      </span>
-                    </span>
-                    <Badge
-                      tone={
-                        s.status === 'completed'
-                          ? 'success'
-                          : s.status === 'failed'
-                            ? 'error'
-                            : 'neutral'
+                    Clear filters
+                  </Button>
+                }
+              />
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {filteredStatements.map((s, index) => {
+                  const completed = s.status === 'completed';
+                  const failed = s.status === 'failed';
+
+                  const StatusIcon = completed
+                    ? CheckCircle2
+                    : failed
+                      ? AlertCircle
+                      : Clock3;
+
+                  return (
+                    <motion.li
+                      key={s.id}
+                      initial={
+                        reduceMotion
+                          ? false
+                          : { opacity: 0, y: 6 }
                       }
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: reduceMotion ? 0 : 0.24,
+                        delay: reduceMotion
+                          ? 0
+                          : Math.min(index * 0.025, 0.1),
+                      }}
                     >
-                      {s.status === 'completed'
-                        ? 'Analysed'
-                        : s.status === 'failed'
-                          ? s.failure_reason === 'pdf_not_supported'
-                            ? 'PDF not supported'
-                            : 'Failed'
-                          : 'Processing'}
-                    </Badge>
-                  </button>
-                </li>
-              ))}
-            </ul>
+                      <button
+                        type="button"
+                        disabled={!completed}
+                        onClick={() => {
+                          if (!completed) return;
+
+                          setActiveUploadId(s.id);
+                          setStep('result');
+                        }}
+                        className="group flex w-full items-center
+                          gap-4 rounded-card border border-hairline
+                          bg-surface p-4 text-left shadow-sm
+                          transition-all duration-surface ease-standard
+                          enabled:hover:-translate-y-0.5
+                          enabled:hover:border-action/40
+                          enabled:hover:bg-sunken
+                          enabled:hover:shadow-md
+                          enabled:active:translate-y-0
+                          disabled:cursor-not-allowed
+                          motion-reduce:transform-none
+                          motion-reduce:transition-none"
+                      >
+                        <span className="flex h-12 w-12 shrink-0
+                          items-center justify-center rounded-control
+                          bg-action-soft text-action dark:text-accent">
+                          <FileText size={22} strokeWidth={1.7} />
+                        </span>
+
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate
+                            text-body-1 font-medium text-heading">
+                            {s.original_filename}
+                          </span>
+
+                          <span className="mt-1 block
+                            text-caption text-muted">
+                            {s.bank_name ?? 'Bank statement'}
+                          </span>
+
+                          {s.period_from && s.period_to && (
+                            <span className="mt-1 block
+                              text-caption text-muted">
+                              {s.period_from} — {s.period_to}
+                            </span>
+                          )}
+                        </span>
+
+                        <span className="flex shrink-0
+                          items-center gap-2">
+                          <StatusIcon
+                            size={16}
+                            aria-hidden="true"
+                            className={
+                              completed
+                                ? 'text-success'
+                                : failed
+                                  ? 'text-error'
+                                  : 'text-muted'
+                            }
+                          />
+
+                          <Badge
+                            tone={
+                              completed
+                                ? 'success'
+                                : failed
+                                  ? 'error'
+                                  : 'neutral'
+                            }
+                          >
+                            {completed
+                              ? 'Analysed'
+                              : failed
+                                ? s.failure_reason === 'pdf_not_supported'
+                                  ? 'PDF not supported'
+                                  : 'Failed'
+                                : 'Processing'}
+                          </Badge>
+                        </span>
+
+                        {completed && (
+                          <ChevronRight
+                            size={18}
+                            className="hidden shrink-0 text-muted
+                              transition-transform
+                              group-hover:translate-x-1
+                              group-hover:text-heading
+                              motion-reduce:transform-none sm:block"
+                          />
+                        )}
+                      </button>
+                    </motion.li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+
           )}
         </>
       )}
@@ -179,18 +427,17 @@ export default function StatementsPage() {
           <FileUpload
             label="Bank statement file"
             accept={['text/csv']}
-            acceptLabel="CSV or PDF"
+            acceptLabel="Bank CSV"
             maxBytes={20 * 1024 * 1024}
             onFile={() => {}}
             busy
-            progress={progress}
           />
         </Card>
       )}
 
       {step === 'failed' && (
         <div className="max-w-xl">
-          {failureCode === 'pdf_not_supported' ? (
+          {pdfRejected || failureCode === 'pdf_not_supported' ? (
             // A specific, actionable state — not a generic error.
             <div data-testid="statement-pdf-unsupported">
               <ErrorState

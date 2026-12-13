@@ -1,11 +1,10 @@
 'use client';
 
 import { Gauge } from 'lucide-react';
-import Link from 'next/link';
 
 import { PageHeader } from '@/components/shell/AppShell';
 import { EmptyState } from '@/components/ui/data';
-import { Button, Skeleton } from '@/components/ui/primitives';
+import { ButtonLink, Skeleton } from '@/components/ui/primitives';
 import { useFeatureFlag, useFeatureFlags } from '@/lib/queries/hooks';
 
 /**
@@ -52,9 +51,7 @@ export default function HealthScorePage() {
         title="Coming soon"
         description="A single number for how your finances are doing is on the way. Until it can be built on something meaningful, we would rather not show a score at all."
         actions={
-          <Link href="/analytics">
-            <Button variant="outline">See your analytics instead</Button>
-          </Link>
+          <ButtonLink href="/analytics" variant="outline">See your analytics instead</ButtonLink>
         }
       />
     </>

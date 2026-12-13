@@ -83,19 +83,14 @@ test('E2E-02 expense CRUD round trip', async ({ page }) => {
 
 /* ------------------------------------------------------------------ E2E-03 */
 
-test('E2E-03 OCR upload → empty review → manual fill → saved as scanned', async ({ page }) => {
+test('E2E-03 OCR upload → review → correction → saved as scanned', async ({ page }) => {
   await signInAndOpen(page, '/expenses/scan');
 
-  await page.setInputFiles('input[type="file"]', {
-    name: 'receipt.jpg',
-    mimeType: 'image/jpeg',
-    buffer: Buffer.alloc(4096),
-  });
-
-  await expect(page.getByTestId('ocr-stub-notice')).toBeVisible();
-  // Nothing is invented by the stub.
-  await expect(page.getByLabel(/Merchant/)).toHaveValue('');
-  await expect(page.getByLabel(/Amount/)).toHaveValue('');
+  await page.setInputFiles('input[type="file"]', 'docs/presentation/assets/sample-receipt.png');
+  await expect(page.getByLabel(/^Merchant/)).toHaveValue(/GREEN LEAF GROCERY/i, { timeout: 45000 });
+  await expect(page.getByLabel(/^Amount/)).toHaveValue('640');
+  await expect(page.getByLabel(/^Date/)).toHaveValue('2026-12-12');
+  await expect(page.getByRole('button', { name: /save to ledger/i })).toBeEnabled();
 
   await page.getByLabel(/Merchant/).fill('Sagar Ratna');
   await page.getByLabel(/Amount/).fill('880');

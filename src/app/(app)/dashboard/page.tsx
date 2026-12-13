@@ -22,13 +22,13 @@ import {
   ErrorState,
   ProgressBarRow,
 } from '@/components/ui/data';
-import { Button, Card, CardHeader, Skeleton } from '@/components/ui/primitives';
+import { ButtonLink, Card, CardHeader, Skeleton } from '@/components/ui/primitives';
 import { friendlyMessage } from '@/lib/api/errors';
 import {
   formatMonthLabel,
   monthEnd,
   monthStart,
-  monthlyRecurringIncome,
+  incomeForMonth,
 } from '@/lib/finance';
 import {
   useBudgetProgress,
@@ -41,11 +41,9 @@ import {
   useDailySpendingRollup,
 } from '@/lib/queries/hooks';
 
-// Derived, not hardcoded: a fixed date here shows the wrong month forever.
-const MONTH = monthStart();
-const MONTH_END = monthEnd();
-
 export default function DashboardPage() {
+  const MONTH = monthStart();
+  const MONTH_END = monthEnd();
   const { data: profile } = useProfile();
 
   const firstName = profile?.full_name
@@ -120,7 +118,7 @@ export default function DashboardPage() {
     }
 
     return points;
-  }, [dailyRollup.data]);
+  }, [dailyRollup.data, MONTH, MONTH_END]);
 
   const breakdown = useMemo(() => {
     const result: Record<string, number> = {};
@@ -134,15 +132,18 @@ export default function DashboardPage() {
 
     return result;
   }, [rollup.data]);
-  const monthlyIncome = monthlyRecurringIncome(
-    (income.data ?? []).map((i) => ({
+  const monthlyIncome = incomeForMonth(
+    (income.data ?? []).filter((i) => i.frequency === 'monthly').map((i) => ({
       amount: Number(i.amount),
-      frequency: i.frequency as 'one_time' | 'monthly',
+      frequency: 'monthly' as const,
+      received_or_start_date: i.received_or_start_date,
+      is_active: i.is_active,
     })),
+    MONTH.slice(0, 7),
   );
 
-  const anyError = ledger.error ?? ledger.error ?? income.error ?? budgets.error ?? rollup.error ?? dailyRollup.error;
-  const loading = ledger.isPending || ledger.isPending || income.isPending || rollup.isPending || dailyRollup.isPending;
+  const anyError = ledger.error ?? income.error ?? budgets.error ?? rollup.error;
+  const loading = ledger.isPending || budgets.isPending || income.isPending || rollup.isPending;
 
   if (anyError) {
     return (
@@ -204,16 +205,8 @@ export default function DashboardPage() {
         description={`Here's how your money is doing — ${formatMonthLabel(MONTH)}`}
         actions={
           <>
-            <Link href="/expenses/scan">
-              <Button variant="outline" icon={ScanLine} disabled={!!writeDisabled}>
-                Scan receipt
-              </Button>
-            </Link>
-            <Link href="/expenses/new">
-              <Button icon={PlusCircle} disabled={!!writeDisabled}>
-                Add expense
-              </Button>
-            </Link>
+            <ButtonLink href="/expenses/scan" variant="outline" icon={ScanLine} disabled={!!writeDisabled}>Scan receipt</ButtonLink>
+            <ButtonLink href="/expenses/new" icon={PlusCircle} disabled={!!writeDisabled}>Add expense</ButtonLink>
           </>
         }
       />
@@ -226,6 +219,8 @@ export default function DashboardPage() {
 
       <DashboardAnalytics
         dailySpending={dailySpending}
+        pending={dailyRollup.isPending}
+        onRetry={dailyRollup.error ? () => dailyRollup.refetch() : undefined}
         breakdown={breakdown}
       />
 
@@ -279,23 +274,19 @@ export default function DashboardPage() {
           <Card>
             <CardHeader
               title="Budget progress"
-              action={
+              action={(budgets.data?.length ?? 0) > 0 && (
                 <Link
                   href="/budget"
                   className="inline-flex items-center gap-1 text-body-2 text-action hover:underline"
                 >
                   Manage <ArrowRight aria-hidden strokeWidth={1.75} className="h-3.5 w-3.5" />
                 </Link>
-              }
+              )}
             />
             {(budgets.data?.length ?? 0) === 0 ? (
               <div className="py-4 text-center">
                 <p className="text-body-2 text-muted">No budgets set.</p>
-                <Link href="/budget">
-                  <Button size="sm" variant="outline" className="mt-3" icon={Target}>
-                    Set a budget
-                  </Button>
-                </Link>
+                <ButtonLink href="/budget" size="sm" variant="outline" className="mt-3" icon={Target}>Set a budget</ButtonLink>
               </div>
             ) : (
               <ul className="flex flex-col gap-4">

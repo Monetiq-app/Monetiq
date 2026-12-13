@@ -4,10 +4,10 @@ import { HelpCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { ChoiceFilter } from '@/components/ui/FilterPanel';
 import { PageHeader } from '@/components/shell/AppShell';
 import { EmptyState, ErrorState } from '@/components/ui/data';
 import { Badge, Card, Skeleton } from '@/components/ui/primitives';
-import { Tabs } from '@/components/ui/overlay';
 import { friendlyMessage } from '@/lib/api/errors';
 import { useAdminTickets } from '@/lib/queries/hooks';
 
@@ -22,12 +22,13 @@ export default function AdminTicketsPage() {
     <>
       <PageHeader title="Tickets" description="Support requests from users." />
 
-      <div className="mb-4">
-        <Tabs
+      <div className="mb-4 flex justify-end">
+        <ChoiceFilter
+          defaultValue="open"
           label="Ticket status"
           value={tab}
           onChange={setTab}
-          tabs={[
+          options={[
             { value: 'open', label: 'Open', count: all.filter((t) => t.status === 'open').length },
             {
               value: 'closed',
@@ -55,7 +56,7 @@ export default function AdminTicketsPage() {
             <li key={t.id}>
               <Link
                 href={`/admin/tickets/${t.id}`}
-                className="flex items-center gap-3 rounded-card border border-hairline bg-surface p-4 shadow-sm hover:bg-cream-200"
+                className="flex items-center gap-3 rounded-card border border-hairline bg-surface p-4 shadow-sm hover:bg-sunken"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-body-1 text-body">{t.subject}</span>

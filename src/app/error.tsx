@@ -17,7 +17,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error('unhandled_ui_error', error);
+    console.error('unhandled_ui_error', error.digest);
   }, [error]);
 
   return (

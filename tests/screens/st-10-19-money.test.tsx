@@ -246,25 +246,30 @@ describe('ST-18 Analytics, custom date range', () => {
     renderScreen(<AnalyticsPage />);
     await waitForElementToBeRemoved(() => document.querySelector('.skeleton'));
 
-    await user.click(screen.getByRole('tab', { name: /custom range/i }));
+    await user.click(screen.getByRole('button', { name: /time range/i }));
+    await user.selectOptions(screen.getByLabelText('Select period'), 'custom');
 
     // The custom fields open pre-filled, so they are cleared before typing.
-    const from = await screen.findByLabelText('From');
-    const to = screen.getByLabelText('To');
+    const from = await screen.findByLabelText('From date');
+    const to = screen.getByLabelText('To date');
     await user.clear(from);
     await user.type(from, '2026-08-01');
     await user.clear(to);
     await user.type(to, '2026-08-31');
-    await waitFor(() => expect(pageText()).toContain('2026-08-01 to 2026-08-31'));
+    await user.click(screen.getByRole('button', { name: /apply filters/i }));
+    await waitFor(() => expect(pageText()).toContain('2026-08-01 — 2026-08-31'));
 
     // Inverted range is refused rather than silently queried.
-    await user.clear(to);
-    await user.type(to, '2026-07-01');
+    await user.click(screen.getByRole('button', { name: /time range/i }));
+    const end = await screen.findByLabelText('To date');
+    await user.clear(end);
+    await user.type(end, '2026-07-01');
+    expect(screen.getByRole('button', { name: /apply filters/i })).toBeDisabled();
     await waitFor(() =>
-      expect(screen.getByLabelText('To')).toHaveAttribute('aria-invalid', 'true'),
+      expect(screen.getByLabelText('To date')).toHaveAttribute('aria-invalid', 'true'),
     );
     expect(
-      screen.getByText('The end date must not be before the start date.'),
+      screen.getByText('Please select a valid date range.'),
     ).toBeInTheDocument();
   });
 });

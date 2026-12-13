@@ -1,9 +1,9 @@
 
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
   Wallet,
-  ArrowLeft,
   ArrowUpRight,
   ChartNoAxesCombined,
 } from 'lucide-react';
@@ -34,13 +34,7 @@ export function AuthLayout({
           monetiq.
         </Link>
 
-        <Link
-          href="/"
-          className="flex items-center gap-2 text-sm text-muted transition-colors hover:text-heading"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to home
-        </Link>
+        <ThemeToggle />
 
       </header>
 

@@ -1,13 +1,13 @@
 'use client';
+import { AnimatePresence, useAnimate, useReducedMotion } from 'motion/react';
+import { AnimatedSurface } from '@/components/ui/AnimatedSurface';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import {
   ChevronDown,
   LogOut,
-  Menu,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
-  Settings,
   ShieldCheck,
   X,
 } from 'lucide-react';
@@ -17,7 +17,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 
 import { cn } from '@/lib/cn';
 import { Avatar, Badge } from '@/components/ui/primitives';
-import { ConfirmDialog } from '@/components/ui/overlay';
+import { ConfirmDialog, useToast } from '@/components/ui/overlay';
 import { createClient } from '@/lib/supabase/client';
 import {
   ADMIN_NAV,
@@ -25,11 +25,11 @@ import {
   USER_NAV,
   USER_TABS,
   isActive,
+  overflowGroups,
   type NavGroup,
   type NavItem,
 } from '@/components/shell/nav-config';
 import { useNotifications, useProfile } from '@/lib/queries/hooks';
-import { hover } from '@testing-library/user-event/dist/cjs/setup/directApi.js';
 
 /** Brand wordmark. Note the spelling: Monetiq — see the Phase 2 report. */
 function Wordmark({ onDark = false }: { onDark?: boolean }) {
@@ -50,12 +50,14 @@ function SidebarRail({
   pathname,
   isAdmin,
   collapsed = false,
+  unread = 0,
   onToggleCollapse,
 }: {
   groups: NavGroup[];
   pathname: string;
   isAdmin: boolean;
   /** Desktop only. The drawer is never collapsed — it is dismissed instead. */
+  unread?: number;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
 }) {
@@ -64,13 +66,13 @@ function SidebarRail({
       aria-label={isAdmin ? 'Admin sections' : 'Main'}
       className={cn(
         'flex h-full shrink-0 flex-col border-r border-hairline bg-surface py-5',
-        'transition-[width] duration-surface ease-standard',
+        'overflow-hidden transition-[width,padding,background-color,border-color] duration-surface ease-standard',
         collapsed ? 'w-sidebar-collapsed px-2' : 'w-sidebar px-3',
       )}
     >
       <div
         className={cn(
-          'mb-6 flex items-center gap-2',
+          'mb-6 flex min-h-9 items-center gap-2',
           collapsed ? 'justify-center px-0' : 'px-2',
         )}
       >
@@ -92,7 +94,7 @@ function SidebarRail({
             aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
             title={collapsed ? 'Expand navigation' : 'Collapse navigation'}
             className={cn(
-              'inline-flex h-9 w-9 items-center justify-center rounded-control',
+              'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control',
               'text-muted transition-colors duration-control ease-standard',
               'hover:bg-sunken hover:text-heading',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action',
@@ -108,7 +110,7 @@ function SidebarRail({
         )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-5 overflow-y-auto">
+      <div className="flex flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto">
         {groups.map((group) => (
           <div key={group.section}>
             {collapsed ? (
@@ -135,7 +137,7 @@ function SidebarRail({
                       // the label has to survive as a tooltip and for AT.
                       title={collapsed ? item.label : undefined}
                       className={cn(
-                        'flex items-center rounded-control py-2.5 text-body-1 transition-colors duration-control ease-standard',
+                        'relative flex items-center rounded-control py-2.5 text-body-1 transition-colors duration-control ease-standard',
                         collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5',
                         active
                           ? 'bg-action text-white'
@@ -150,7 +152,12 @@ function SidebarRail({
                       {collapsed ? (
                         <span className="sr-only">{item.label}</span>
                       ) : (
-                        <span className="truncate">{item.label}</span>
+                        <span className="rail-label truncate">{item.label}</span>
+                      )}
+                      {item.href === '/alerts' && unread > 0 && (
+                        <span className={collapsed ? 'absolute right-0 top-0' : 'ml-auto'}>
+                          <Badge tone="error">{unread}<span className="sr-only"> unread alerts</span></Badge>
+                        </span>
                       )}
                     </Link>
                   </li>
@@ -164,13 +171,39 @@ function SidebarRail({
   );
 }
 
-function MobileTabBar({ tabs, pathname }: { tabs: NavItem[]; pathname: string }) {
+function MobileTabBar({
+  tabs, pathname, onMore, unread,
+}: {
+  tabs: NavItem[];
+  pathname: string;
+  onMore: () => void;
+  unread: number;
+}) {
+  const moreActive = !tabs.some((tab) => !tab.href.endsWith('/more') && isActive(pathname, tab));
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-hairline bg-surface md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-hairline bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {tabs.map((tab) => {
+        if (tab.href.endsWith('/more')) {
+          return (
+            <button
+              key={tab.href}
+              type="button"
+              aria-label="More — Open navigation"
+              aria-haspopup="dialog"
+              onClick={onMore}
+              className={cn(
+                'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-caption',
+                moreActive ? 'text-action' : 'text-muted',
+              )}
+            >
+              <tab.icon aria-hidden className="h-5 w-5" />
+              {tab.label}
+            </button>
+          );
+        }
         const active = isActive(pathname, tab);
         return (
           <Link
@@ -179,12 +212,17 @@ function MobileTabBar({ tabs, pathname }: { tabs: NavItem[]; pathname: string })
             aria-current={active ? 'page' : undefined}
             // 44px minimum touch target.
             className={cn(
-              'flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 text-caption',
+              'relative flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 text-caption',
               active ? 'text-action' : 'text-muted',
             )}
           >
             <tab.icon aria-hidden strokeWidth={1.75} className="h-5 w-5" />
-            <span className="truncate">{tab.label}</span>
+            <span className="max-w-full truncate">{tab.label}</span>
+            {tab.href === '/alerts' && unread > 0 && (
+              <span className="absolute right-0 top-0 rounded-full bg-error-tint px-1 text-error-text">
+                {unread}<span className="sr-only"> unread</span>
+              </span>
+            )}
           </Link>
         );
       })}
@@ -242,29 +280,6 @@ function GlobalSearch({ isAdmin }: { isAdmin: boolean }) {
   );
 }
 
-/**
- * The account menu in the topbar.
- *
- * This replaces an avatar that was only ever a link — to /settings for a user
- * and to the dashboard for an admin. That left a super admin with NO way to
- * sign out on desktop: the only sign-out control lived on /admin/more, which
- * is reachable exclusively from the mobile tab bar, and nothing in ADMIN_NAV
- * points at it. Signing out is the one action people expect to find under
- * their own avatar, so it lives there now for both variants.
- *
- * `isSuperAdmin` is what the signed-in profile says; `isAdmin` is merely which
- * shell is currently rendered. They are not the same question, and the gap
- * between them is why the admin area was unreachable: logging in always lands
- * on /dashboard, the user shell hard-codes isAdmin to false, and nothing in
- * USER_NAV points at /admin — so a super admin had no way in short of typing
- * the URL. The entry below closes that, and only for the user shell, since the
- * admin shell already reaches these screens through ADMIN_NAV.
- *
- * Showing the link is a convenience, NOT an authorisation decision. The admin
- * layout re-checks the role and Row Level Security refuses non-admins at the
- * database, so revealing it to the wrong person would cost nothing but a
- * permission-denied screen.
- */
 function AccountMenu({
   isAdmin,
   isSuperAdmin,
@@ -274,7 +289,8 @@ function AccountMenu({
   isSuperAdmin: boolean;
   name: string;
 }) {
-  const router = useRouter();
+  const { toast } = useToast();
+  const [signingOut, setSigningOut] = useState(false);
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -300,10 +316,17 @@ function AccountMenu({
   }, [open]);
 
   async function signOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push('/login');
-    router.refresh();
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      const { error } = await createClient().auth.signOut();
+      if (error) throw error;
+      // Providers handles SIGNED_OUT for this tab and all other open tabs.
+    } catch {
+      setSigningOut(false);
+      setConfirming(false);
+      toast('Sign out failed. Check your connection and try again.', 'error');
+    }
   }
 
   return (
@@ -322,7 +345,7 @@ function AccountMenu({
         )}
       >
         <Avatar name={name} size="sm" />
-        <span className="hidden max-w-[16ch] truncate text-body-2 font-semibold text-heading sm:block">
+        <span className="hidden max-w-[14ch] truncate text-body-2 font-semibold text-heading sm:block">
           {name}
         </span>
         <ChevronDown
@@ -335,56 +358,48 @@ function AccountMenu({
         />
       </button>
 
-      {open && (
-        <div
-          role="menu"
-          aria-label="Account"
-          className={cn(
-            'absolute right-0 top-[calc(100%+8px)] z-50 w-56 overflow-hidden',
-            'rounded-card border border-hairline bg-surface py-1 shadow-md',
-          )}
-        >
-          <p className="truncate px-4 py-2 text-caption text-muted">
-            Signed in as <span className="text-heading">{name}</span>
-          </p>
-          <div aria-hidden className="my-1 h-px bg-hairline" />
+      <AnimatePresence>
+        {open && (
+          <AnimatedSurface
+            role="menu"
+            aria-label="Account"
+            className={cn(
+              'absolute right-0 top-[calc(100%+8px)] z-50 w-56 overflow-hidden',
+              'rounded-card border border-hairline bg-surface py-1 shadow-md',
+            )}
+          >
+            <p className="truncate px-4 py-2 text-caption text-muted">
+              Signed in as <span className="text-heading">{name}</span>
+            </p>
+            <div aria-hidden className="my-1 h-px bg-hairline" />
 
-          {isSuperAdmin && !isAdmin && (
-            <Link
-              href="/admin"
+            {isSuperAdmin && !isAdmin && (
+              <Link
+                href="/admin"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 px-4 py-2.5 text-body-2 text-body hover:bg-sunken"
+              >
+                <ShieldCheck aria-hidden strokeWidth={1.75} className="h-4 w-4 text-muted" />
+                Admin area
+              </Link>
+            )}
+
+            <button
+              type="button"
               role="menuitem"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2.5 text-body-2 text-body hover:bg-sunken"
+              onClick={() => {
+                setOpen(false);
+                setConfirming(true);
+              }}
+              className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-body-2 text-error-text hover:bg-error-tint"
             >
-              <ShieldCheck aria-hidden strokeWidth={1.75} className="h-4 w-4 text-muted" />
-              Admin area
-            </Link>
-          )}
-
-          <Link
-            href={isAdmin ? '/admin/more' : '/settings'}
-            role="menuitem"
-            onClick={() => setOpen(false)}
-            className="flex items-center gap-2.5 px-4 py-2.5 text-body-2 text-body hover:bg-sunken"
-          >
-            <Settings aria-hidden strokeWidth={1.75} className="h-4 w-4 text-muted" />
-            {isAdmin ? 'All admin sections' : 'Settings'}
-          </Link>
-
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              setConfirming(true);
-            }}
-            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-body-2 text-error-text hover:bg-error-tint"
-          >
-            <LogOut aria-hidden strokeWidth={1.75} className="h-4 w-4" />
-            Sign out
-          </button>
-        </div>
-      )}
+              <LogOut aria-hidden strokeWidth={1.75} className="h-4 w-4" />
+              Sign out
+            </button>
+          </AnimatedSurface>
+        )}
+      </AnimatePresence>
 
       <ConfirmDialog
         open={confirming}
@@ -392,6 +407,7 @@ function AccountMenu({
         title="Sign out?"
         confirmLabel="Sign out"
         description="You will need to sign in again to get back to your account."
+        loading={signingOut}
         onConfirm={signOut}
       />
     </div>
@@ -407,21 +423,46 @@ export function AppShell({
 }) {
   const pathname = usePathname() ?? '';
   const isAdmin = variant === 'admin';
-  const groups = isAdmin ? ADMIN_NAV : USER_NAV;
   const tabs = isAdmin ? ADMIN_TABS : USER_TABS;
+  const rail = isAdmin ? ADMIN_NAV : USER_NAV;
+  // Direct More URLs already render all the secondary links in the page.
+  const groups = pathname === (isAdmin ? '/admin/more' : '/more')
+    ? [{ section: 'Primary', items: tabs.filter((item) => item.href !== pathname) }]
+    : rail;
 
   const { data: profile } = useProfile();
   const { data: notifications } = useNotifications();
   const unread = notifications?.filter((n) => !n.is_read).length ?? 0;
 
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const [content, animate] = useAnimate<HTMLDivElement>();
+  const reduced = useReducedMotion();
+
+  // Animate the existing container without remounting forms or delaying navigation.
+  // Dashboard sections already have their own coordinated entrances.
+  useEffect(() => {
+    if (reduced || pathname === '/dashboard' || !content.current) return;
+    const entrance = animate(content.current, {
+      opacity: [0.75, 1],
+      transform: ['translateY(4px)', 'none'],
+    }, { duration: 0.2, ease: 'easeOut' });
+    return () => entrance.cancel();
+  }, [animate, content, pathname, reduced]);
+
   const [collapsed, setCollapsed] = useState(false);
 
   // A route change should never leave the drawer hanging open behind the new
   // screen.
   useEffect(() => {
-    setDrawerOpen(false);
+    drawer.current?.close?.();
   }, [pathname]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const close = () => drawer.current?.close?.();
+    desktop.addEventListener('change', close);
+    return () => desktop.removeEventListener('change', close);
+  }, []);
 
   /*
     The collapsed state is remembered per browser. Read in an effect rather
@@ -455,12 +496,13 @@ export function AppShell({
   return (
     <div className="flex min-h-screen bg-page">
       {/* Desktop rail */}
-      <div className="hidden md:block">
-        <div className="sticky top-0 h-screen">
+      <div className="hidden lg:block">
+        <div className="sticky top-0 h-dvh">
           <SidebarRail
             groups={groups}
             pathname={pathname}
             isAdmin={isAdmin}
+            unread={unread}
             collapsed={collapsed}
             onToggleCollapse={toggleCollapsed}
           />
@@ -468,53 +510,40 @@ export function AppShell({
       </div>
 
       {/* Mobile drawer */}
-      {drawerOpen && (
-        <div className="fixed inset-0 z-50 md:hidden">
-          <div
-            aria-hidden
-            className="absolute inset-0 bg-[rgba(11,16,51,.5)]"
-            onClick={() => setDrawerOpen(false)}
-          />
-          <div className="relative h-full w-[264px]">
-            <SidebarRail groups={groups} pathname={pathname} isAdmin={isAdmin} />
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(false)}
-              aria-label="Close navigation"
-              className="absolute right-2 top-4 inline-flex h-11 w-11 items-center justify-center rounded-control text-heading"
-            >
-              <X aria-hidden strokeWidth={1.75} className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-topbar items-center gap-3 border-b border-hairline bg-page/90 px-4 backdrop-blur md:px-8">
+      <dialog
+        ref={drawer}
+        aria-label="More navigation"
+        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-black/50"
+        onClick={(event) => {
+          if (event.target === event.currentTarget || (event.target as Element).closest('a')) {
+            drawer.current?.close();
+          }
+        }}
+      >
+        <div className="relative h-full w-fit">
           <button
             type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-label="Open navigation"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-control text-heading hover:bg-sunken md:hidden"
+            onClick={() => drawer.current?.close()}
+            aria-label="Close navigation"
+            className="absolute right-2 top-3 inline-flex h-11 w-11 items-center justify-center rounded-control text-heading"
           >
-            <Menu aria-hidden strokeWidth={1.75} className="h-5 w-5" />
+            <X aria-hidden strokeWidth={1.75} className="h-5 w-5" />
           </button>
+          <SidebarRail groups={overflowGroups(isAdmin)} pathname={pathname} isAdmin={isAdmin} />
+        </div>
+      </dialog>
 
-          <div className="md:hidden">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-topbar items-center gap-3 border-b border-hairline bg-page/90 px-4 backdrop-blur lg:px-8">
+          <div className="lg:hidden">
             <Wordmark />
           </div>
 
-          <GlobalSearch isAdmin={isAdmin} />
+          {!['/ledger', '/statements', '/admin/users', '/admin/audit'].includes(pathname) && (
+            <GlobalSearch isAdmin={isAdmin} />
+          )}
 
           <div className="ml-auto flex shrink-0 items-center gap-3">
-            {!isAdmin && unread > 0 && (
-              <Link href="/alerts" className="inline-flex items-center gap-1.5">
-                <Badge tone="error">
-                  <span className="tabular">{unread}</span> new
-                </Badge>
-                <span className="sr-only">unread alerts</span>
-              </Link>
-            )}
             <ThemeToggle />
             <AccountMenu
               isAdmin={isAdmin}
@@ -525,8 +554,8 @@ export function AppShell({
         </header>
 
         {/* pb-20 leaves room for the mobile tab bar. */}
-        <main id="main" className="flex-1 px-4 pb-24 pt-6 md:px-8 md:pb-12">
-          <div className="mx-auto w-full max-w-app">{children}</div>
+        <main id="main" className="min-w-0 flex-1 px-4 pb-24 pt-6 lg:px-8 lg:pb-12">
+          <div ref={content} className="mx-auto w-full max-w-app">{children}</div>
         </main>
 
         {/*
@@ -535,7 +564,7 @@ export function AppShell({
           reach either without typing the URL. A footer is the conventional
           place to look for both.
         */}
-        <footer className="mt-auto border-t border-hairline px-4 pb-24 pt-5 md:px-8 md:pb-6">
+        <footer className="mt-auto border-t border-hairline px-4 pb-24 pt-5 lg:px-8 lg:pb-6">
           <div className="mx-auto flex w-full max-w-app flex-wrap items-center gap-x-5 gap-y-2">
             <p className="text-caption text-muted">© {new Date().getFullYear()} Monetiq</p>
             <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
@@ -551,20 +580,12 @@ export function AppShell({
               >
                 Terms &amp; conditions
               </Link>
-              {!isAdmin && (
-                <Link
-                  href="/help-desk"
-                  className="text-caption text-muted hover:text-heading hover:underline"
-                >
-                  Help &amp; support
-                </Link>
-              )}
             </nav>
           </div>
         </footer>
       </div>
 
-      <MobileTabBar tabs={tabs} pathname={pathname} />
+      <MobileTabBar tabs={tabs} pathname={pathname} unread={unread} onMore={() => drawer.current?.showModal()} />
     </div>
   );
 }
@@ -581,10 +602,10 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-h1">{title}</h1>
+        <h1 className="text-h2 sm:text-h1">{title}</h1>
         {description && <p className="mt-1 text-body-1 text-muted">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex max-w-full flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }

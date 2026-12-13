@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { InfoBanner } from '@/components/ui/data';
-import { Button, Input, PasswordInput } from '@/components/ui/primitives';
+import { Button, ButtonLink, Input, PasswordInput } from '@/components/ui/primitives';
 import { describeAuthFailure, runAuthCall } from '@/lib/supabase/auth-call';
 import { createClient } from '@/lib/supabase/client';
 import { resetPasswordSchema } from '@/lib/validation/schemas';
@@ -101,9 +101,7 @@ export default function ResetPasswordPage() {
           <InfoBanner tone="warning">
             Request a new link and use it in the same browser you opened it in.
           </InfoBanner>
-          <Link href="/forgot-password">
-            <Button fullWidth>Request a new link</Button>
-          </Link>
+          <ButtonLink href="/forgot-password" fullWidth>Request a new link</ButtonLink>
         </div>
       </AuthLayout>
     );

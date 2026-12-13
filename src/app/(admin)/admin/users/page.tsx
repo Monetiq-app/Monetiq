@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 
+import { ChoiceFilter } from '@/components/ui/FilterPanel';
 import { PageHeader } from '@/components/shell/AppShell';
 import { EmptyState, ErrorState, SearchInput, Table, type Column } from '@/components/ui/data';
-import { Badge, Card, Select } from '@/components/ui/primitives';
+import { Badge, Card } from '@/components/ui/primitives';
 import { friendlyMessage } from '@/lib/api/errors';
 import { useAdminUsers } from '@/lib/queries/hooks';
 import type { Tables } from '@/lib/supabase/types';
@@ -82,17 +83,20 @@ export default function AdminUsersPage() {
       <PageHeader title="Users" description="Everyone with a Monetiq account." />
 
       <Card className="mb-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <SearchInput
-            label="Search users by name or email"
-            value={search}
-            onChange={setSearch}
-            placeholder="Search name or email"
-          />
-          <Select
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1 sm:max-w-sm">
+            <SearchInput
+              label="Search users by name or email"
+              value={search}
+              onChange={setSearch}
+              placeholder="Search name or email"
+            />
+          </div>
+          <ChoiceFilter<StatusFilter>
+            defaultValue="all"
             label="Status"
             value={status}
-            onChange={(e) => setStatus(e.target.value as StatusFilter)}
+            onChange={setStatus}
             options={[
               { value: 'all', label: 'All' },
               { value: 'active', label: 'Active' },

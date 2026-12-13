@@ -3,10 +3,11 @@
 import { Lock } from 'lucide-react';
 import { useState } from 'react';
 
+import { ChoiceFilter } from '@/components/ui/FilterPanel';
 import { PageHeader } from '@/components/shell/AppShell';
 import { EmptyState, ErrorState, InfoBanner, StatCard } from '@/components/ui/data';
 import { Badge, Button, Card, CardHeader, Skeleton } from '@/components/ui/primitives';
-import { ConfirmDialog, Tabs, useToast } from '@/components/ui/overlay';
+import { ConfirmDialog, useToast } from '@/components/ui/overlay';
 import { friendlyMessage } from '@/lib/api/errors';
 import { useAdminPrivacyRequests, useAdminResolvePrivacyRequest } from '@/lib/queries/hooks';
 
@@ -55,19 +56,20 @@ export default function AdminPrivacyPage() {
         </InfoBanner>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid gap-4 grid-cols-2 sm:grid-cols-4">
         <StatCard label="Pending" value={<span className="tabular">{counts.pending}</span>} />
         <StatCard label="Processing" value={<span className="tabular">{counts.processing}</span>} />
         <StatCard label="Completed" value={<span className="tabular">{counts.completed}</span>} />
         <StatCard label="Rejected" value={<span className="tabular">{counts.rejected}</span>} />
       </div>
 
-      <div className="my-4">
-        <Tabs
+      <div className="my-4 flex justify-end">
+        <ChoiceFilter
+          defaultValue="pending"
           label="Request status"
           value={tab}
           onChange={setTab}
-          tabs={[
+          options={[
             { value: 'pending', label: 'Pending', count: counts.pending },
             { value: 'processing', label: 'Processing', count: counts.processing },
             { value: 'completed', label: 'Completed', count: counts.completed },

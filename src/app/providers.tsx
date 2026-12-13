@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { ToastProvider } from '@/components/ui/overlay';
+import { clearSessionCache } from '@/lib/api/session';
+import { createClient } from '@/lib/supabase/client';
 import { api } from '@/lib/api';
 import { ApiError } from '@/lib/api/errors';
 
@@ -45,8 +47,28 @@ export function Providers({ children }: { children: ReactNode }) {
   // only feeds an admin metric read at day granularity, so it must never sit
   // in the path of a render.
   useEffect(() => {
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
+      void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+        .catch(() => console.warn('Offline fallback unavailable'));
+    }
     void api.touchActivity();
-  }, []);
+    let current: string | null | undefined;
+    const { data } = createClient().auth.onAuthStateChange((event, session) => {
+      const next = session?.user.id ?? null;
+      if (event === 'SIGNED_OUT' || (current !== undefined && next !== current)) {
+        clearSessionCache();
+        client.clear();
+        // A different tab can change accounts while private views are mounted.
+        if (!next && (current || event === 'SIGNED_OUT') && window.location.pathname !== '/login') {
+          window.location.replace('/login');
+        } else if (current && next && next !== current) {
+          window.location.reload();
+        }
+      }
+      current = next;
+    });
+    return () => data.subscription.unsubscribe();
+  }, [client]);
 
   return (
     <QueryClientProvider client={client}>
