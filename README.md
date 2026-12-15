@@ -1,85 +1,169 @@
 # Monetiq
 
-AI-powered personal finance for India. Currency is INR only, formatted with
-lakh grouping (`₹1,24,560`).
+**Take control of your money. Make every rupee count.**
 
-**Phase 1 — the Supabase backend and data layer — is complete.** There is no
-production UI yet; that is Phase 2. What exists here is the schema, Row Level
-Security, storage policies, Edge Functions, validation, and the tests that
-prove them.
+Monetiq is an AI-powered personal finance platform built for India. It brings everyday money management into one place, helping people understand their spending, plan budgets, track debts, and make more informed financial decisions.
 
-## Stack
+**Live app:** https://monetiq-app.netlify.app  
+**Repository:** https://github.com/Monetiq-app/Monetiq
 
-Next.js + React + TypeScript, Supabase (Auth, Postgres, RLS, Storage, Edge
-Functions), Zod for validation, Vitest for logic tests. No Express, no Prisma,
-no separate API server.
+---
 
-## Layout
+## What you can do with Monetiq
 
-```
-src/lib/supabase/     three distinct clients — browser, server, middleware
-src/lib/validation/   Zod schemas for every mutating input path
-src/lib/finance.ts    pure logic: INR formatting, EMI, AI quota, budgets
-src/middleware.ts     session refresh + protected-route contract
-supabase/migrations/  ordered, reproducible schema
-supabase/functions/   six Edge Functions + shared library
-supabase/tests/       SQL suite for RLS, storage, auth, Edge Functions
-tests/                Vitest suite for business logic and schemas
-```
+- **Personal finance dashboard** — get an at-a-glance view of your financial activity.
+- **Expense tracking** — record and manage expenses in a central ledger.
+- **Budget planning** — set budgets and monitor spending against them.
+- **Analytics** — explore spending patterns and category-wise breakdowns.
+- **AI finance assistant** — ask questions and get contextual financial insights.
+- **Bill scanning (OCR)** — extract expense details from uploaded bill images.
+- **Bank statement analysis** — upload a statement for a separate, read-only analysis.
+- **Debt tools** — review debt information and explore loan-closure suggestions.
+- **Expense alerts and financial health** — stay aware of spending activity and your financial position.
+
+> Monetiq is an informational money-management tool, not a substitute for professional financial, tax, or investment advice. Always review extracted information and AI-generated suggestions before acting on them.
+
+## Built for India
+
+- INR (₹) as the platform currency.
+- Indian lakh-style number formatting, such as `₹1,24,560`.
+- Designed around everyday personal-finance workflows.
+
+## Tech stack
+
+| Area | Technologies |
+| --- | --- |
+| Application | Next.js 14, React 18, TypeScript |
+| Styling and UI | Tailwind CSS, Lucide |
+| Backend and database | Supabase, PostgreSQL |
+| Authentication | Supabase Auth, `@supabase/ssr` |
+| Validation | Zod |
+| Data visualization | Recharts |
+| OCR | Tesseract.js |
+| Testing | Vitest, Playwright |
+
+## How Monetiq handles your financial data
+
+A few important design principles guide the application:
+
+- **One expense ledger:** manual entries and OCR-created expenses are the supported ledger write paths. Budgets, analytics, and expense alerts use the ledger as their spending source.
+- **Separate statement analysis:** bank statement analysis is read-only and is kept separate from the expense ledger. Statement data is not silently converted into ledger expenses.
+- **Temporary document processing:** uploaded documents are staged for extraction and deleted by the processing function after extraction.
+- **Server-side AI controls:** AI usage is tracked and enforced on the server. Provider keys are stored in Supabase Vault rather than client-readable fields.
+- **Access control:** Supabase Row Level Security (RLS) policies protect user data.
 
 ## Getting started
 
+### Prerequisites
+
+- Node.js (20 recommended)
+- npm
+- A Supabase project
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Monetiq-app/Monetiq.git
+cd Monetiq
+```
+
+### 2. Install dependencies
+
 ```bash
 npm install
-cp .env.example .env.local     # fill in your Supabase URL and anon key
+```
+
+### 3. Configure environment variables
+
+Copy the example environment file:
+
+```bash
+cp .env.example .env.local
+```
+
+Add the values for your Supabase project and any other integrations required by the features you enable. See `.env.example` for the exact variable names.
+
+**Never commit `.env.local`, service-role keys, or AI provider secrets.**
+
+### 4. Run the development server
+
+```bash
 npm run dev
 ```
 
+Open http://localhost:3000 in your browser.
+
+## Useful commands
+
 ```bash
-npm test           # Vitest — 65 logic and validation tests
-npm run typecheck  # tsc --noEmit
-npm run build      # production build
+npm run dev          # Start the local development server
+npm run build        # Create a production build
+npm run start        # Run the production build locally
+npm run typecheck    # Run TypeScript checks
+npm test             # Run unit and logic tests
+npm run test:e2e     # Run Playwright end-to-end tests
+npm run test:int     # Run integration tests (requires configured backend)
 ```
 
-The backend test suite runs against a live project; see
-`supabase/tests/README.md`.
+The OCR preparation script runs automatically before development and production builds.
 
-## Design rules that constrain the schema
+## Project structure
 
-These are product invariants, not preferences. Changing them changes the
-product.
+```
+src/
+  app/
+    (app)/          Authenticated product pages
+    (admin)/        Admin routes
+    (auth)/         Authentication routes
+    (public)/       Public pages, including privacy and terms
+  components/
+    auth/           Authentication components
+    dashboard/      Dashboard UI
+    expenses/       Expense-related UI
+    landing/        Landing page components
+    profile/        Profile components
+    shell/          Application layout and navigation
+    ui/             Reusable UI components
+  lib/
+    api/             API helpers
+    finance.ts       Financial calculations and shared logic
+    ocr/             OCR utilities
+    queries/         Data queries
+    report/          Reporting utilities
+    supabase/        Supabase clients
+    validation/      Input validation
+supabase/
+  migrations/        Database migrations
+  functions/         Supabase Edge Functions
+  tests/             Database and backend tests
+tests/               Unit and validation tests
+e2e/                 End-to-end tests
+docs/                Project documentation
+```
 
-**The Expense Ledger is the single source of truth for spending.** It has
-exactly two write paths, `source = 'ocr' | 'manual'`, enforced by a CHECK
-constraint. Budget Planner, Analytics and Expense Alerts read `expense_ledger`
-and nothing else.
+## Security and privacy
 
-**Bank Statement Analysis is a separate, read-only feature.** Its tables are
-never joined into ledger queries and nothing in the codebase writes statement
-data into `expense_ledger`. There is a test that asserts this after a real
-statement import.
+Financial information is sensitive. Monetiq uses Supabase authentication, Row Level Security, validated inputs, and server-side handling for privileged operations. Uploaded source documents are treated as temporary processing files rather than a permanent document archive.
 
-**Raw uploaded documents are deleted immediately after extraction.** The three
-storage buckets are transient staging areas, not a document store. Each Edge
-Function deletes its staged file in a `finally` block, inside its own
-execution — not via a cleanup job that might not run. There is deliberately no
-"view original document" capability anywhere in the product.
+Please review the [Privacy Policy](https://monetiq-app.netlify.app/privacy) and [Terms](https://monetiq-app.netlify.app/terms) in the app before using the service.
 
-**The AI quota is one shared counter.** Two successful generations per user per
-week, across the chatbot, bank statement reports and loan closure suggestions
-combined — not two of each. It is computed from `ai_usage_log` and enforced
-server-side before any provider is called.
+## Current status
 
-**AI provider keys live in Supabase Vault.** No client-readable column holds a
-key. `EXECUTE` on the Vault accessors is granted to `service_role` only, so a
-super admin cannot read a key either — only an Edge Function can.
+Monetiq is actively being developed. Features, interfaces, and workflows may evolve as the product is tested and improved.
 
-**The role model is flat.** `user` and `super_admin`. Every super admin can do
-everything every other super admin can. The `role_permissions` table stores UI
-toggle state and is not consulted by any policy.
+## Contributing
 
-## Phase 1 report
+Issues, suggestions, and improvements are welcome.
 
-`docs/PHASE_1_REPORT.md` — what was built, what was verified with real
-results, the security review, and every open question that needs product
-sign-off before Phase 3.
+1. Fork the repository.
+2. Create a feature branch: `git checkout -b feat/your-feature`.
+3. Make your changes and run the relevant checks.
+4. Open a pull request with a clear description of the change.
+
+## The idea
+
+Personal finance should feel understandable, not overwhelming. Monetiq aims to turn scattered financial activity into clear information people can use to make better everyday money decisions.
+
+---
+
+Built with care for better money habits.
